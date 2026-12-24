@@ -1,0 +1,20 @@
+[
+  {"id":"ar-becas-internacionales","name":"Programa de Becas Internacionales - Argentina","region":"Argentina","url":"https://www.argentina.gob.ar/educacion/becas-internacionales","kind":"primary","priority":1},
+  {"id":"ar-campus","name":"Campus Argentina Global","region":"Argentina","url":"https://www.argentina.gob.ar/capital-humano/educacion/campusargentinaglobal/becas-argentina","kind":"discovery","priority":1},
+  {"id":"ar-belgrano","name":"Becas Manuel Belgrano","region":"Argentina","url":"https://www.argentina.gob.ar/educacion/becas/becas-manuel-belgrano","kind":"primary","priority":1},
+  {"id":"ar-conicet","name":"CONICET - Becas","region":"Argentina","url":"https://www.conicet.gov.ar/becario/","kind":"primary","priority":1},
+  {"id":"ar-uba-filo","name":"UBA Filosofía y Letras - Movilidad","region":"Argentina","url":"https://internacionales.filo.uba.ar/becas-de-movilidad-internacional","kind":"primary","priority":1},
+  {"id":"ar-unc","name":"Universidad Nacional de Córdoba - Convocatorias","region":"Argentina","url":"https://www.unc.edu.ar/internacionales/convocatorias","kind":"discovery","priority":1},
+  {"id":"ar-unlp","name":"Universidad Nacional de La Plata - Relaciones Internacionales","region":"Argentina","url":"https://unlp.edu.ar/relaciones-internacionales/","kind":"discovery","priority":1},
+  {"id":"ar-fulbright","name":"Fulbright Argentina","region":"Argentina","url":"https://fulbright.edu.ar/","kind":"primary","priority":1},
+  {"id":"co-icetex","name":"ICETEX - Becas vigentes","region":"América Latina","url":"https://web.icetex.gov.co/becas/becas-para-estudios-en-el-exterior/becas-vigentes","kind":"discovery","priority":2},
+  {"id":"mx-amexcid","name":"AMEXCID - Becas para extranjeros","region":"América Latina","url":"https://www.gob.mx/amexcid//acciones-y-programas/becas-para-extranjeros-29785","kind":"primary","priority":2},
+  {"id":"cl-agcid","name":"AGCID - Becas para chilenos","region":"América Latina","url":"https://www.agcid.gob.cl/becas/becas-para-chilenos","kind":"discovery","priority":2},
+  {"id":"cr-rree","name":"Cancillería de Costa Rica - Becas","region":"Centroamérica","url":"https://www.rree.go.cr/index.php?cat=becas&sec=servicios","kind":"discovery","priority":2},
+  {"id":"pa-ifarhu","name":"IFARHU - Convocatorias","region":"Centroamérica","url":"https://www.ifarhu.gob.pa/convocatorias/","kind":"discovery","priority":2},
+  {"id":"do-mescyt","name":"MESCyT - Becas internacionales","region":"Caribe","url":"https://mescyt.gob.do/becas/internacionales/","kind":"primary","priority":2},
+  {"id":"int-oea","name":"OEA - Becas","region":"Internacional","url":"https://www.oas.org/ext/es/desarrollo/becas","kind":"primary","priority":3},
+  {"id":"int-auip","name":"AUIP - Becas","region":"Internacional","url":"https://auip.org/es/component/content/article/286-becas-auip?Itemid=1","kind":"primary","priority":3},
+  {"id":"int-carolina","name":"Fundación Carolina - Becas","region":"Internacional","url":"https://www.fundacioncarolina.es/formacion/preguntas-frecuentes/","kind":"primary","priority":3},
+  {"id":"int-erasmus","name":"Unión Europea - Erasmus Mundus","region":"Internacional","url":"https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters","kind":"primary","priority":3}
+]
