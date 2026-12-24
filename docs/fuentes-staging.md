@@ -48,3 +48,24 @@ Los cambios en las páginas no equivalen a nuevas becas.
    revisión y posibilidad de pausa. El radar programado en ChatGPT sigue siendo una
    investigación aparte; no está ejecutando este código ni publica en TodoBeca.
 5. No tocar main ni producción sin aprobación, respaldo, pruebas integrales y rollback.
+
+## Ampliación con los marcadores aportados por el titular
+Se amplió el registro a 36 puntos de partida (13 marcados como primarios y 23 de
+descubrimiento), incluyendo 16 sitios identificados de los marcadores, dos que ya
+estaban registrados (Campus Argentina Global y CONICET) y dos alternativas oficiales
+para China e Italia. No se presume que estas alternativas sean los marcadores exactos.
+Hay 11 puntos de partida identificados como Argentina. Los portales comerciales,
+catálogos y buscadores son de descubrimiento, aunque también ofrezcan becas propias:
+cada convocatoria debe verificarse con el otorgante. En Appily, Niche, Bold.org y
+WeMakeScholars comprobar explícitamente nacionalidad/residencia y descartar préstamos.
+DAAD y CampusBourses también son catálogos; resolver la convocatoria original.
+CampusBourses presenta una página dinámica sin texto legible en la revisión inicial;
+no se certifica que el lector HTML actual pueda extraer su contenido.
+
+Pendientes de URL exacta: Hotcourses Latinoamérica (se identificó el portal pero no
+la página de becas directa), Becas en China, Becas en Italia y Klaro - Becas en Francia
+(se identificó el servicio de ayudas, no el acceso concreto de becas; no iniciar sesión
+ni consultar datos particulares). Se mantienen como pendientes, no como URLs inventadas.
+La ventana de consultas debe dimensionarse para 36 fuentes; aún no hay scheduler
+en el backend. Se actualizó el radar independiente de investigación de ChatGPT para
+considerar estos portales por turnos, sin cambiar su frecuencia ni publicar en producción.
