@@ -34,5 +34,7 @@
   {"id":"int-eurodesk","name":"Eurodesk Opportunity Finder","region":"Internacional","url":"https://programmes.eurodesk.eu/en?subcategories%5Bscholarships%5D=scholarships&targets%5BYoung+People%5D=Young+People","kind":"discovery","priority":2},
   {"id":"ar-uncuyo","name":"UNCuyo - Convocatorias Relaciones Internacionales","region":"Argentina","url":"https://www.uncuyo.edu.ar/relacionesinternacionales/convocatorias","kind":"discovery","priority":1},
   {"id":"ar-china-csc","name":"Argentina - Información China Scholarship Council (alternativa oficial)","region":"Argentina","url":"https://www.argentina.gob.ar/educacion/campusargentinaglobal/becas-extranjero/unilaterales-scholarship-council-china","kind":"discovery","priority":1},
-  {"id":"int-italy-study","name":"Study in Italy - Convocatorias MAECI (alternativa oficial)","region":"Internacional","url":"https://studyinitaly.esteri.it/ListaBandi","kind":"primary","priority":2}
+  {"id":"int-italy-study","name":"Study in Italy - Convocatorias MAECI (alternativa oficial)","region":"Internacional","url":"https://studyinitaly.esteri.it/ListaBandi","kind":"primary","priority":2},
+  {"id":"disc-hotcourses","name":"Hotcourses Latinoamérica - Becas internacionales","region":"Internacional","url":"https://www.hotcourseslatinoamerica.com/study/international-scholarships.html","kind":"discovery","priority":2},
+  {"id":"cn-campus-china","name":"Campus China - Chinese Government Scholarships","region":"Internacional","url":"https://www.campuschina.org/scholarships/index.html?k=Chinese%20Government%20Scholarships","kind":"discovery","priority":2}
 ]
