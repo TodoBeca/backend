@@ -1,5 +1,5 @@
 const Becas = require("../models/beca-model");
-const generarSitemap = require("../services/generarSitemap");
+const { buildBecaUpdate, BecaUpdateError } = require("../utils/becaUpdate");
 const slugify = require("slugify");
 
 const crearBeca = async (req, res) => {
@@ -10,8 +10,7 @@ const crearBeca = async (req, res) => {
 
     await beca.save();
 
-    await generarSitemap();
-
+    // El sitemap se genera bajo demanda en /sitemap.xml.
     res.status(201).json({
       msg: "Beca creada exitosamente",
       beca,
@@ -102,10 +101,11 @@ const getBecasBySlug = async (req, res) => {
 const updateBeca = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+    const updates = buildBecaUpdate(req.body);
 
-    const updatedBeca = await Becas.findByIdAndUpdate(id, updates, {
+    const updatedBeca = await Becas.findByIdAndUpdate(id, { $set: updates }, {
       new: true,
+      runValidators: true,
     });
 
     if (!updatedBeca) {
@@ -116,13 +116,12 @@ const updateBeca = async (req, res) => {
       msg: "Beca actualizada exitosamente",
       updatedBeca,
     });
-
-    await generarSitemap();
   } catch (error) {
+    if (error instanceof BecaUpdateError || error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({ msg: "Datos de beca inválidos" });
+    }
     console.error(error);
-    res.status(500).json({
-      msg: "Hubo un problema al obtener las becas",
-    });
+    return res.status(500).json({ msg: "Hubo un problema al actualizar la beca" });
   }
 };
 
