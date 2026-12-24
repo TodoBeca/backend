@@ -76,3 +76,9 @@ La consulta de las páginas con el buscador no pudo completarse; queda pendiente
 validar su disponibilidad y método de lectura en staging. Campus China se usa
 como catálogo de descubrimiento hasta comprobar la convocatoria específica.
 Quedan pendientes los marcadores de Becas en Italia y Klaro.
+
+El titular confirmó también Klaro: https://app.klaro.fr/v3/presentation/questions?nom=situation-familiale .
+Es un formulario de elegibilidad (situación familiar), no un listado público de
+convocatorias. Se registra solo como referencia para revisión manual, fuera de las
+38 fuentes del lector. No rellenar preguntas personales, iniciar sesión ni automatizar
+el cuestionario. Queda pendiente únicamente el enlace exacto del marcador Becas en Italia.
