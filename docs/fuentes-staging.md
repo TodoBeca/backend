@@ -69,3 +69,10 @@ ni consultar datos particulares). Se mantienen como pendientes, no como URLs inv
 La ventana de consultas debe dimensionarse para 36 fuentes; aún no hay scheduler
 en el backend. Se actualizó el radar independiente de investigación de ChatGPT para
 considerar estos portales por turnos, sin cambiar su frecuencia ni publicar en producción.
+
+Actualización posterior: el titular confirmó las URLs exactas de Hotcourses
+Latinoamérica y Campus China; se agregaron al registro (38 puntos de partida).
+La consulta de las páginas con el buscador no pudo completarse; queda pendiente
+validar su disponibilidad y método de lectura en staging. Campus China se usa
+como catálogo de descubrimiento hasta comprobar la convocatoria específica.
+Quedan pendientes los marcadores de Becas en Italia y Klaro.
