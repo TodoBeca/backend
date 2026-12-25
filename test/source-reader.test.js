@@ -7,7 +7,7 @@ const other={...src,id:'same',url:'https://uni.example.test/convocatorias'};
 const body='<html><body><h1>Beca de prueba para maestría</h1><p>Este texto es una evidencia ficticia, no es una convocatoria real. Inscripción hasta febrero.</p></body></html>';
 const res=(text=body)=>({status:200,headers:{'content-type':'text/html',etag:'"abc"'},body:text});
 function fake(response=res(),robots={status:404,body:'',headers:{}}){const calls=[];return {calls,transport:async(url,opts)=>{calls.push({url,opts});return url.endsWith('/robots.txt')?robots:response;}};}
-test('registro ampliado con 38 fuentes y diversidad',()=>{const list=S.registry(require('../src/automation/sources.json'));assert.equal(list.length,38);assert.equal(list.filter(x=>x.region==='Argentina').length,11);assert.ok(list.some(x=>x.region==='Centroamérica'));});
+test('registro ampliado con 40 fuentes y diversidad',()=>{const list=S.registry(require('../src/automation/sources.json'));assert.equal(list.length,40);assert.equal(list.filter(x=>x.region==='Argentina').length,11);assert.ok(list.some(x=>x.region==='Centroamérica'));});
 test('prohíbe HTTP, credenciales, puertos, IP, fragmento',()=>{for(const url of ['http://uni.example.test/becas','https://user:pass@uni.example.test/becas','https://uni.example.test:444/becas','https://127.0.0.1/a','https://uni.example.test/a#b'])assert.throws(()=>S.registry([{...src,url}]));});
 test('registro rechaza repeticiones',()=>assert.throws(()=>S.registry([src,src])));
 test('bloquea IP de loopback/privada/reservada e IPv6',()=>{for(const ip of ['127.0.0.1','10.1.1.1','169.254.169.254','192.168.1.2','172.16.0.1','100.64.1.1','198.51.100.1','203.0.113.2','::1','224.1.1.1'])assert.equal(S.publicIPv4(ip),false,ip);assert.equal(S.publicIPv4('8.8.8.8'),true)});
