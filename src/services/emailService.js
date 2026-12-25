@@ -2,19 +2,29 @@ const nodemailer = require("nodemailer");
 const Beca = require("../models/beca-model");
 require("dotenv").config();
 
+// Con SMTP_PASS cargada se envía desde el correo propio (Hostinger); si no, desde Gmail
+const propio = !!process.env.SMTP_PASS;
+const REMITENTE = propio
+  ? process.env.SMTP_USER || "info@todobeca.com"
+  : process.env.EMAIL_USER;
+
 const transporter = nodemailer.createTransport({
-  service: "Gmail",
+  ...(propio
+    ? {
+        host: process.env.SMTP_HOST || "smtp.hostinger.com",
+        port: 465,
+        secure: true,
+        auth: { user: REMITENTE, pass: process.env.SMTP_PASS },
+      }
+    : {
+        service: "Gmail",
+        auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+        tls: { rejectUnauthorized: false },
+      }),
   // Si no hay conexión, avisar enseguida en lugar de dejar esperando dos minutos
   connectionTimeout: 10000,
   greetingTimeout: 10000,
   socketTimeout: 20000,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false,
-  },
 });
 
 const SITIO = process.env.SITE_URL || "https://todobeca.com";
@@ -159,7 +169,7 @@ const sendMail = async (email, token, firstName, type = "verify") => {
   const mail = reset ? mailClave(enlace) : await mailConfirmar(enlace, firstName);
 
   await transporter.sendMail({
-    from: { name: "TodoBeca", address: process.env.EMAIL_USER },
+    from: { name: "TodoBeca", address: REMITENTE },
     to: email,
     ...mail,
   });
