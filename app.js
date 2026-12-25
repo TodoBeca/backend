@@ -57,4 +57,16 @@ app.get("/sitemap.xml", generarSitemapController);
 
 app.listen(process.env.PORT, () => {
   console.log(`✅ Servidor corriendo en el puerto ${process.env.PORT}`);
+  // Staging only: inert unless explicitly enabled after a reviewed rollout.
+  if (process.env.TODOBECA_PILOT_MODE === "read-only") {
+    try {
+      require("./src/automation/runtime-pilot").startPilot({
+        model: require("./src/models/beca-model"),
+        mode: process.env.TODOBECA_PILOT_MODE,
+        log: (summary) => console.info("[TODOBECA_PILOT]", JSON.stringify(summary)),
+      });
+    } catch {
+      console.warn("[TODOBECA_PILOT] Startup skipped");
+    }
+  }
 });

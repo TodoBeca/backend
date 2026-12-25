@@ -1,0 +1,41 @@
+name: Piloto MongoDB sintetico
+on:
+  push:
+    branches:
+      - piloto/auditoria-lectura
+    paths:
+      - 'src/automation/runtime-pilot.js'
+      - 'test/runtime-pilot.test.js'
+      - 'test/runtime-pilot.mongo.cjs'
+      - '.github/workflows/piloto-mongo-sintetico.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    services:
+      mongo:
+        image: mongo:7.0
+        env:
+          MONGO_INITDB_ROOT_USERNAME: fixture_root
+          MONGO_INITDB_ROOT_PASSWORD: fixture_password
+        ports:
+          - 27019:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install only the isolated test dependency
+        run: npm install --ignore-scripts --no-fund --no-audit --no-package-lock --prefix "$RUNNER_TEMP/todobeca-pilot-test" mongoose@8.13.2
+      - name: Run unit and synthetic MongoDB tests
+        env:
+          TODOBECA_SYNTHETIC_MONGO_TEST: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/todobeca-pilot-test/node_modules"
+          node --test test/runtime-pilot.test.js test/runtime-pilot.mongo.cjs
