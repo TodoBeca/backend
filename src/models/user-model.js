@@ -38,6 +38,8 @@ const userSchema = Schema({
       startYear: { type: Number, required: false },
       endMonth: { type: Number, required: false },
       endYear: { type: Number, required: false },
+      average: { type: Number, required: false },
+      averageScale: { type: Number, required: false },
     },
   ],
   workData: {
@@ -50,10 +52,30 @@ const userSchema = Schema({
       level: { type: String, required: false },
     },
   ],
+  // Exámenes rendidos: IELTS, TOEFL, HSK, GRE…
+  exams: [
+    {
+      name: { type: String, required: false },
+      score: { type: String, required: false },
+      year: { type: Number, required: false },
+    },
+  ],
+  // Ayudantías, investigación, trabajo, voluntariado, instituciones, premios…
+  experience: [
+    {
+      kind: { type: String, required: false },
+      title: { type: String, required: false },
+      place: { type: String, required: false },
+      period: { type: String, required: false },
+      detail: { type: String, required: false },
+    },
+  ],
   socialMedia: {
     linkedin: { type: String, required: false },
     instagram: { type: String, required: false },
     twitter: { type: String, required: false },
+    web: { type: String, required: false },
+    orcid: { type: String, required: false },
   },
   scholarshipProfile: {
     areasOfInterest: { type: [String], required: false },
@@ -63,6 +85,10 @@ const userSchema = Schema({
     startDate: { type: Date, required: false },
     economicVulnerability: { type: Boolean, required: false },
     researchTopics: { type: [String], required: false },
+    recommendationLetters: { type: Boolean, required: false },
+    homeUniversitySupport: { type: Boolean, required: false },
+    destinationAdmission: { type: Boolean, required: false },
+    motivation: { type: String, required: false },
   },
   role: {
     type: String,

@@ -1,9 +1,32 @@
 const Users = require("../models/user-model");
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const sendMail = require("../services/emailService");
 const generarSitemap = require("../services/generarSitemap");
+const {
+  crearToken,
+  leerSesion,
+  puedeVer,
+  esAdmin,
+} = require("../middlewares/sesion");
+
+// Nunca salen del servidor
+const OCULTOS =
+  "-password -verificationToken -resetToken -resetTokenExpiration";
+
+// Lo que cada persona puede cambiar de su propio perfil
+const EDITABLES = [
+  "personalData",
+  "academicData",
+  "workData",
+  "hobbies",
+  "languages",
+  "exams",
+  "experience",
+  "socialMedia",
+  "scholarshipProfile",
+  "imagen",
+];
 
 const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -49,9 +72,11 @@ const createUser = async (req, res) => {
       email,
       password: hashedPassword,
       personalData: { firstName, lastName },
+      ...rest,
       verificationToken,
       emailVerified: false,
-      ...rest,
+      // Solo quien administra puede dar de alta a otro administrador
+      role: esAdmin(leerSesion(req)) && rest.role ? rest.role : "user",
     });
 
     await user.save();
@@ -138,11 +163,7 @@ const userLogin = async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      { userId: user._id, role: user.role },
-      process.env.JWT_SECRET || "your_jwt_secret",
-      { expiresIn: "1h" }
-    );
+    const token = crearToken(user);
 
     res.status(200).json({
       msg: "Usuario autenticado.",
@@ -167,9 +188,9 @@ const getUserByEmail = async (req, res) => {
       return res.status(400).json({ message: "Email inválido" });
     }
 
-    const user = await Users.findOne({ email: userEmail });
+    const user = await Users.findOne({ email: userEmail }).select(OCULTOS);
 
-    if (!user) {
+    if (!user || !puedeVer(req.sesion, user._id)) {
       return res.status(404).json({ message: "Usuario no encontrado" });
     }
 
@@ -182,7 +203,7 @@ const getUserByEmail = async (req, res) => {
 
 const getUsers = async (req, res) => {
   try {
-    const users = await Users.find();
+    const users = await Users.find().select(OCULTOS);
 
     if (!users) {
       return res.status(404).json({ message: "Usuarios no encontrados" });
@@ -197,7 +218,11 @@ const getUsers = async (req, res) => {
 
 const getUserById = async (req, res) => {
   try {
-    const user = await Users.findById(req.params.id);
+    if (!puedeVer(req.sesion, req.params.id)) {
+      return res.status(403).json({ message: "No tenés permiso para hacer esto." });
+    }
+
+    const user = await Users.findById(req.params.id).select(OCULTOS);
 
     if (!user) {
       return res.status(404).json({ message: "Usuario no encontrado" });
@@ -212,28 +237,35 @@ const getUserById = async (req, res) => {
 
 const updateUser = async (req, res) => {
   try {
-    const { userEmail, userPassword, ...rest } = req.body;
-
-    if (typeof userEmail !== "string" || !emailRegex.test(userEmail)) {
-      return res.status(400).json({ message: "Email inválido" });
+    if (!puedeVer(req.sesion, req.params.id)) {
+      return res.status(403).json({ message: "No tenés permiso para hacer esto." });
     }
 
-    let updateData = { ...rest };
+    const { userEmail, userPassword, ...rest } = req.body;
+    const updateData = {};
 
-    if (userPassword) {
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash(userPassword, salt);
-      updateData.password = hashedPassword;
+    if (esAdmin(req.sesion)) {
+      Object.assign(updateData, rest);
+      ["_id", "password", "verificationToken", "resetToken", "resetTokenExpiration"].forEach(
+        (campo) => delete updateData[campo]
+      );
+      if (userPassword) {
+        updateData.password = await bcrypt.hash(userPassword, await bcrypt.genSalt(10));
+      }
+    } else {
+      EDITABLES.forEach((campo) => {
+        if (campo in rest) updateData[campo] = rest[campo];
+      });
     }
 
     const updatedUser = await Users.findByIdAndUpdate(
       req.params.id,
-      updateData,
+      { $set: updateData },
       {
         new: true,
         runValidators: true,
       }
-    );
+    ).select(OCULTOS);
 
     if (!updatedUser) {
       return res.status(404).json({ message: "Usuario no encontrado" });
@@ -282,7 +314,7 @@ const sendPasswordResetEmail = async (req, res) => {
     user.resetTokenExpiration = resetTokenExpiration;
     await user.save();
 
-    await sendMail(email, resetToken, "reset");
+    await sendMail(email, resetToken, "", "reset");
 
     res.status(200).json({
       msg: "Email de recuperación de contraseña enviado",
