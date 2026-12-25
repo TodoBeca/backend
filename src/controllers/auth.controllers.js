@@ -60,6 +60,7 @@ const createUser = async (req, res) => {
     if (user) {
       return res.status(400).json({
         msg: "El usuario ya se encuentra registrado",
+        codigo: user.emailVerified ? "registrado" : "sin_confirmar",
       });
     }
 
@@ -81,10 +82,18 @@ const createUser = async (req, res) => {
 
     await user.save();
 
-    await sendMail(email, verificationToken, firstName);
+    // La cuenta ya existe: si el mail falla, se puede volver a pedir desde el sitio
+    let mailEnviado = true;
+    try {
+      await sendMail(email, verificationToken, firstName);
+    } catch (error) {
+      console.error("No se pudo enviar el mail de confirmación:", error);
+      mailEnviado = false;
+    }
 
     res.status(201).json({
       msg: "Usuario registrado. Verifica tu email antes de iniciar sesión.",
+      mailEnviado,
     });
   } catch (error) {
     console.log(error);
@@ -130,6 +139,33 @@ const verifyEmail = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ msg: "Error al verificar el email." });
+  }
+};
+
+// Confirma el correo desde confirmar.html y deja a la persona con la sesión iniciada
+const confirmarEmail = async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (typeof token !== "string" || !/^[a-f0-9]{32,}$/.test(token)) {
+      return res.status(400).json({ msg: "Enlace inválido" });
+    }
+
+    const user = await Users.findOne({ verificationToken: token });
+
+    if (!user) {
+      return res.status(400).json({ msg: "El enlace ya se usó o venció" });
+    }
+
+    user.emailVerified = true;
+    user.verificationToken = undefined;
+    await user.save();
+
+    const datos = await Users.findById(user._id).select(OCULTOS);
+    res.status(200).json({ token: crearToken(user), user: datos });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ msg: "Error al confirmar el correo" });
   }
 };
 
@@ -409,6 +445,7 @@ const generarSitemapController = async (req, res) => {
 module.exports = {
   createUser,
   verifyEmail,
+  confirmarEmail,
   userLogin,
   getUserByEmail,
   getUsers,

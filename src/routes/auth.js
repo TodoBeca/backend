@@ -2,6 +2,7 @@ const express = require("express");
 const {
   createUser,
   verifyEmail,
+  confirmarEmail,
   userLogin,
   getUserByEmail,
   getUsers,
@@ -20,6 +21,7 @@ const routerAuth = express.Router();
 
 routerAuth.post("/createUser", createUser);
 routerAuth.get("/verifyEmail", verifyEmail);
+routerAuth.post("/confirmarEmail", confirmarEmail);
 routerAuth.post("/userLogin", userLogin);
 routerAuth.get("/getUserByEmail", pedirSesion, getUserByEmail);
 routerAuth.get("/getUsers", pedirAdmin, getUsers);
