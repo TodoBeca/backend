@@ -1,0 +1,13 @@
+const test=require('node:test'),a=require('node:assert/strict'),T=require('../src/automation/tentative-start'),R=require('../src/automation/research');
+const record={_id:'DEMO-001',nombreBeca:'Beca de maestría en Universidad Ficticia',paisDestino:['País A'],fechaFinAplicacion:'2027-01-31'};
+const policy={today:'2026-12-25',approvedHosts:['uni.example.test']};
+const cal={country:'País A',year:2027,window:'marzo-abril',url:'https://uni.example.test/calendario',evidence:'Calendario académico de marzo y abril de 2027.',checkedOn:'2026-12-25',calendarReviewed:true};
+test('convierte marzo/abril a 15 de marzo, nunca escribe',()=>{const p=T.propose(record,[cal],policy);a.equal(p.value,'2027-03-15');a.equal(p.label,'15/03/2027 (tentativa)');a.equal(p.status,'estimated');a.equal(p.writeAllowed,false);a.equal(record.fechaInicioPrograma,undefined)});
+test('convierte septiembre/octubre a 15 de septiembre',()=>a.equal(T.propose(record,[{...cal,window:'septiembre-octubre'}],policy).value,'2027-09-15'));
+test('sin año, fuente o revisión, queda pendiente',()=>{for(const c of [{...cal,year:undefined},{...cal,url:'https://otro.test/calendario'},{...cal,calendarReviewed:false}])a.equal(T.propose(record,[c],policy).status,'pending')});
+test('no reemplaza fecha registrada',()=>a.equal(T.propose({...record,fechaInicioPrograma:'2027-04-01'},[cal],policy).status,'pending'));
+test('no propone un inicio anterior al cierre',()=>a.equal(T.propose({...record,fechaFinAplicacion:'2027-05-01'},[cal],policy).status,'pending'));
+test('no inventa fecha cuando hay más de un ingreso posible',()=>a.equal(T.propose(record,[cal,{...cal,window:'septiembre-octubre'}],policy).status,'pending'));
+test('programas especiales quedan pendientes',()=>a.equal(T.propose(record,[cal],{...policy,programException:true}).status,'pending'));
+test('programas multinacionales con calendarios discordantes no se estiman',()=>a.equal(T.propose({...record,paisDestino:['País A','País B']},[cal,{...cal,country:'País B',window:'septiembre-octubre'}],policy).status,'pending'));
+test('estimación entra al ledger como no confirmada',async()=>{const p=T.propose(record,[cal],policy),r=await R.reconcile(record,{},[p.finding],[],policy);a.equal(r.ledger.fechaInicioPrograma.status,'estimated');a.equal(R.audit(record,r.ledger,policy.today).verifiedCount,0);a.equal(r.writeAllowed,false)});
