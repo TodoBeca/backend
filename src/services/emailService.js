@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const Beca = require("../models/beca-model");
 require("dotenv").config();
 
 const transporter = nodemailer.createTransport({
@@ -20,45 +21,143 @@ const escapar = (texto) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
   );
 
-const plantilla = ({ titulo, texto, boton, enlace, pie }) => `
-<div style="background:#f3f8f8;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;">
-  <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="width:100%;max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;">
-    <tr><td style="padding:36px 32px;text-align:center;">
-      <p style="margin:0 0 22px;color:#1d8577;font-size:15px;font-weight:bold;">TodoBeca.com</p>
-      <h1 style="margin:0 0 14px;color:#050f45;font-size:25px;line-height:1.25;">${titulo}</h1>
-      <p style="margin:0 0 26px;color:#56606e;font-size:16px;line-height:1.6;">${texto}</p>
-      <a href="${enlace}" style="display:inline-block;padding:15px 32px;border-radius:30px;background:#050f45;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">${boton}</a>
-      <p style="margin:28px 0 0;color:#56606e;font-size:14px;line-height:1.6;">${pie}</p>
-      <p style="margin:18px 0 0;color:#7a8391;font-size:12px;line-height:1.5;word-break:break-all;">Si el botón no funciona, copiá este enlace en tu navegador:<br />${enlace}</p>
+const LOGO =
+  "https://res.cloudinary.com/didtocmoz/image/upload/v1743888185/IsoLogoX_fwdgf4.png";
+const LETRA = "font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;";
+
+// Los programas de correo no entienden CSS moderno: por eso tablas y estilos en línea
+const marco = ({ adelanto, titulo, texto, boton, enlace, extra = "", pie }) => `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>${titulo}</title>
+<style>
+  @media (max-width: 480px) {
+    .caja { padding: 34px 22px !important; }
+    .titulo { font-size: 27px !important; }
+    .numero { font-size: 38px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f8f8;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${adelanto}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f8f8">
+<tr><td align="center" style="padding:32px 14px 40px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+    <tr><td class="caja" align="center" bgcolor="#ffffff" style="padding:38px 40px 40px;border-radius:20px;${LETRA}">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:0 0 32px;">
+        <a href="${SITIO}"><img src="${LOGO}" alt="TodoBeca.com" height="48" style="display:block;height:48px;width:auto;border:0;${LETRA}color:#050f45;font-size:20px;font-weight:bold;" /></a>
+      </td></tr></table>
+      <h1 class="titulo" style="margin:0 0 14px;color:#050f45;font-size:32px;font-weight:800;letter-spacing:-0.02em;line-height:1.18;">${titulo}</h1>
+      <p style="margin:0 0 28px;color:#56606e;font-size:17px;line-height:1.6;">${texto}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#050f45" style="border-radius:30px;">
+        <a href="${enlace}" style="display:inline-block;padding:16px 36px;${LETRA}color:#ffffff;font-size:17px;font-weight:700;text-decoration:none;">${boton}</a>
+      </td></tr></table>
+      ${extra}
+    </td></tr>
+    <tr><td align="center" style="padding:24px 20px 0;${LETRA}color:#6b7482;font-size:13px;line-height:1.6;">
+      ${pie}<br /><br />
+      ¿No funciona el botón? Copiá este enlace en tu navegador:<br />
+      <a href="${enlace}" style="color:#1d8577;word-break:break-all;">${enlace}</a><br /><br />
+      <a href="${SITIO}" style="color:#050f45;font-weight:700;text-decoration:none;">TodoBeca.com</a> &nbsp;·&nbsp;
+      <a href="https://www.instagram.com/todo_beca" style="color:#050f45;font-weight:700;text-decoration:none;">Instagram</a>
     </td></tr>
   </table>
-</div>`;
+</td></tr>
+</table>
+</body>
+</html>`;
+
+const dato = (numero, nombre) => `
+  <td style="padding:0 16px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td width="4" bgcolor="#68d5c0" style="font-size:0;">&nbsp;</td>
+    <td align="left" style="padding-left:12px;${LETRA}color:#56606e;font-size:15px;line-height:1.35;">
+      <span class="numero" style="display:block;color:#050f45;font-size:46px;font-weight:800;letter-spacing:-0.03em;line-height:1;">${numero}</span>${nombre}
+    </td>
+  </tr></table></td>`;
+
+const paso = (numero, titulo, texto) => `
+  <tr>
+    <td width="40" valign="top" style="padding:0 0 18px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td width="36" height="36" align="center" valign="middle" bgcolor="#e2f6f2" style="border-radius:18px;${LETRA}color:#1d8577;font-size:16px;font-weight:700;">${numero}</td>
+    </tr></table></td>
+    <td align="left" valign="top" style="padding:0 0 18px 14px;${LETRA}color:#56606e;font-size:15px;line-height:1.5;">
+      <strong style="display:block;color:#050f45;font-size:16px;">${titulo}</strong>${texto}
+    </td>
+  </tr>`;
+
+// Becas abiertas hoy. Si no se pueden contar, el mail sale igual, sin los números.
+async function contarBecas() {
+  try {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const abiertas = await Beca.find({
+      $or: [
+        { fechaFinAplicacion: { $gte: hoy } },
+        { fechaFinAplicacion: { $in: [null, ""] } },
+      ],
+    })
+      .select("paisDestino")
+      .lean()
+      .maxTimeMS(4000);
+    const paises = new Set(abiertas.flatMap((b) => b.paisDestino || []));
+    return abiertas.length ? { becas: abiertas.length, paises: paises.size } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function mailConfirmar(enlace, nombre) {
+  const hay = await contarBecas();
+  const linea = '<div style="height:1px;margin:38px 0 34px;background:#e3e8ee;font-size:0;line-height:0;">&nbsp;</div>';
+  return {
+    subject: "Confirmá tu correo y empezá a buscar tu beca",
+    text: `¡Hola, ${nombre}! Tu próxima beca puede estar acá. Confirmá tu correo para activar tu cuenta: ${enlace}`,
+    html: marco({
+      adelanto: "Un clic y tu cuenta queda lista.",
+      titulo: `${escapar(nombre)}, ¿a dónde querés ir a estudiar?`,
+      texto: "Confirmá tu correo y empezá a descubrir las becas que van con vos.",
+      boton: "Confirmar mi correo",
+      enlace,
+      extra: `${linea}
+      ${
+        hay
+          ? `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 36px;"><tr>${dato(hay.becas, "becas abiertas")}${dato(hay.paises, "países")}</tr></table>`
+          : ""
+      }
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:400px;margin:0 auto;">
+        ${paso(1, "Completá tu perfil", "Son tres partes: vos, tus estudios y tus idiomas.")}
+        ${paso(2, "Mirá en cuáles cumplís", "Comparamos tu perfil con los requisitos de cada beca.")}
+        ${paso(3, "Postulate acompañado", "Si querés, preparamos con vos el CV, la carta y la entrevista.")}
+      </table>`,
+      pie: "Recibiste este correo porque alguien creó una cuenta en TodoBeca con esta dirección. Si no fuiste vos, ignoralo.",
+    }),
+  };
+}
+
+const mailClave = (enlace) => ({
+  subject: "Cambiá tu contraseña de TodoBeca",
+  text: `Elegí una contraseña nueva: ${enlace} (el enlace sirve durante 30 minutos). Si no lo pediste vos, ignorá este mensaje.`,
+  html: marco({
+    adelanto: "El enlace sirve durante 30 minutos.",
+    titulo: "Elegí una contraseña nueva",
+    texto: "Tocá el botón y elegila. El enlace sirve durante 30 minutos.",
+    boton: "Cambiar mi contraseña",
+    enlace,
+    pie: "¿No lo pediste vos? Ignorá este mensaje: tu contraseña sigue igual.",
+  }),
+});
 
 const sendMail = async (email, token, firstName, type = "verify") => {
   const reset = type === "reset";
   const enlace = `${SITIO}/${reset ? "reset-password" : "confirmar"}.html?token=${token}`;
+  const mail = reset ? mailClave(enlace) : await mailConfirmar(enlace, firstName);
 
   await transporter.sendMail({
-    from: process.env.EMAIL_USER,
+    from: { name: "TodoBeca", address: process.env.EMAIL_USER },
     to: email,
-    subject: reset
-      ? "Cambiá tu contraseña de TodoBeca"
-      : "Confirmá tu correo y empezá a buscar tu beca",
-    html: reset
-      ? plantilla({
-          titulo: "Elegí una contraseña nueva",
-          texto: "Recibimos un pedido para cambiar la contraseña de tu cuenta.",
-          boton: "Cambiar mi contraseña",
-          enlace,
-          pie: "El enlace sirve durante 30 minutos. Si no lo pediste vos, ignorá este mensaje: tu contraseña sigue igual.",
-        })
-      : plantilla({
-          titulo: `¡Hola, ${escapar(firstName)}! Falta un solo paso`,
-          texto: "Confirmá tu correo para activar tu cuenta.",
-          boton: "Confirmar mi correo",
-          enlace,
-          pie: "Después completás tu perfil y te decimos en qué becas cumplís los requisitos.",
-        }),
+    ...mail,
   });
 };
 
