@@ -1,0 +1,13 @@
+const test=require('node:test'),a=require('node:assert/strict'),D=require('../src/automation/difficulty');
+const policy={today:'2026-12-25',scope:'DEMO-programa-ciclo',approvedHosts:['uni.example.test']};
+const e={scope:policy.scope,reviewed:true,checkedOn:policy.today,url:'https://uni.example.test/becas',reason:'Justificación ficticia documentada para la prueba.'};
+const input=(awards,eligibleApplicants,academic,process)=>({competition:{kind:'ratio',awards,eligibleApplicants,sameCohort:true,evidence:e},academic:{category:academic,evidence:e},process:{category:process,evidence:e}});
+test('propuesta de dificultad escala 1 a 5',()=>{a.equal(D.assess(input(70,100,'basic','simple'),policy).value,1);a.equal(D.assess(input(1,100,'exceptional','intensive'),policy).value,5)});
+test('pondera competición 50, académico 30 y trámite 20',()=>{const r=D.assess(input(5,100,'standard','documents'),policy);a.equal(r.value,3);a.equal(r.label,'Media');a.equal(r.writeAllowed,false)});
+test('sin tasa o garantía no inventa competencia ni nivel final',()=>{const r=D.assess({academic:{category:'minimum',evidence:e},process:{category:'additional',evidence:e}},policy);a.equal(r.value,null);a.equal(r.status,'provisional');a.deepEqual(r.unknown,['competition']);a.deepEqual(r.range,[2,4])});
+test('garantía explícita a todos los elegibles equivale a 1 en competencia',()=>{const r=D.assess({competition:{kind:'guaranteed',allEligibleFunded:true,evidence:e}},policy);a.equal(r.dimensions.competition.value,1)});
+test('no cuenta número de cupos sin denominador ni ciclos mezclados',()=>{for(const c of [{kind:'ratio',awards:5,sameCohort:true},{kind:'ratio',awards:5,eligibleApplicants:10,sameCohort:false}])a.equal(D.assess({competition:{...c,evidence:e}},policy).dimensions.competition,undefined)});
+test('beca total o prestigiosa no añade dificultad sin evidencia',()=>{const r=D.assess({prestige:'very high',coverage:100},policy);a.equal(r.value,null);a.deepEqual(r.range,[1,5]);a.equal(Object.keys(r.dimensions).length,0)});
+test('datos de otro programa o fuente agregadora no sirven',()=>{for(const bad of [{...e,scope:'other'},{...e,url:'https://aggregator.test/becas'},{...e,reviewed:false}]){const r=D.assess({academic:{category:'exceptional',evidence:bad}},policy);a.equal(r.dimensions.academic,undefined)}});
+test('datos antiguos quedan sin puntuación',()=>{const r=D.assess({process:{category:'simple',evidence:{...e,checkedOn:'2024-12-25'}}},policy);a.equal(r.dimensions.process,undefined)});
+test('no confunde elegibilidad con complejidad ni inventa país',()=>{const r=D.assess({...input(25,100,'minimum','additional'),nationalityRestricted:true},policy);a.equal(r.value,3);a.equal(r.writeAllowed,false)});
