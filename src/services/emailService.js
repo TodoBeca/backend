@@ -4,6 +4,10 @@ require("dotenv").config();
 
 const transporter = nodemailer.createTransport({
   service: "Gmail",
+  // Si no hay conexión, avisar enseguida en lugar de dejar esperando dos minutos
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 20000,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
