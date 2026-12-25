@@ -36,5 +36,7 @@
   {"id":"ar-china-csc","name":"Argentina - Información China Scholarship Council (alternativa oficial)","region":"Argentina","url":"https://www.argentina.gob.ar/educacion/campusargentinaglobal/becas-extranjero/unilaterales-scholarship-council-china","kind":"discovery","priority":1},
   {"id":"int-italy-study","name":"Study in Italy - Convocatorias MAECI (alternativa oficial)","region":"Internacional","url":"https://studyinitaly.esteri.it/ListaBandi","kind":"primary","priority":2},
   {"id":"disc-hotcourses","name":"Hotcourses Latinoamérica - Becas internacionales","region":"Internacional","url":"https://www.hotcourseslatinoamerica.com/study/international-scholarships.html","kind":"discovery","priority":2},
-  {"id":"cn-campus-china","name":"Campus China - Chinese Government Scholarships","region":"Internacional","url":"https://www.campuschina.org/scholarships/index.html?k=Chinese%20Government%20Scholarships","kind":"discovery","priority":2}
+  {"id":"cn-campus-china","name":"Campus China - Chinese Government Scholarships","region":"Internacional","url":"https://www.campuschina.org/scholarships/index.html?k=Chinese%20Government%20Scholarships","kind":"discovery","priority":2},
+  {"id":"disc-iapply","name":"iApply - Becas y ayudas internacionales","region":"Internacional","url":"https://iapply.org/grants?lang=en","kind":"discovery","priority":3},
+  {"id":"it-universitaly","name":"Universitaly - Borse di studio degli atenei","region":"Internacional","url":"https://www.universitaly.it/it/borse-studio/atenei","kind":"discovery","priority":2}
 ]
