@@ -8,7 +8,10 @@ const FIELDS={
 const MAX_TIME_MS=2000,INTERVAL_MS=6*60*60*1000;
 const dateOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const fieldMissing=p=>({$in:[{$ifNull:['$'+p,null]},[null,'',[]]]});
-const validDate=v=>({$cond:[{$eq:[{$type:v},'string']},{$cond:[{$regexMatch:{input:v,regex:'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'}},{$dateFromString:{dateString:v,format:'%Y-%m-%d',timezone:'UTC',onError:null,onNull:null}},null]},null]});
+const validDate=v=>({$cond:[{$eq:[{$type:v},'string']},{$cond:[{$regexMatch:{input:v,regex:'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'}},
+ // Round-trip to avoid accepting a calendar overflow normalized by a parser.
+ {$let:{vars:{parsed:{$dateFromString:{dateString:v,format:'%Y-%m-%d',timezone:'UTC',onError:null,onNull:null}}},in:{$cond:[{$eq:[{$dateToString:{date:'$$parsed',format:'%Y-%m-%d',timezone:'UTC',onNull:null}},v]},'$$parsed',null]}}},
+ null]},null]});
 const normalized=v=>({$cond:[{$eq:[{$type:v},'string']},{$toLower:{$trim:{input:v}}},'']});
 function auditPipeline(today){
  if(!dateOk(today))throw Error('Fecha inválida');
