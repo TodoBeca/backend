@@ -82,3 +82,16 @@ Es un formulario de elegibilidad (situación familiar), no un listado público d
 convocatorias. Se registra solo como referencia para revisión manual, fuera de las
 38 fuentes del lector. No rellenar preguntas personales, iniciar sesión ni automatizar
 el cuestionario. Queda pendiente únicamente el enlace exacto del marcador Becas en Italia.
+
+Actualización: se añadió iApply (https://iapply.org/grants?lang=en), catálogo
+orientado a estudiantes de Uzbekistán, con becas italianas y otros destinos.
+Se verificó la página pública mediante búsqueda, no el acceso del lector de staging.
+Usar como fuente de descubrimiento y comprobar la convocatoria oficial y la
+elegibilidad latinoamericana; incluye también entradas históricas. Total: 39 fuentes.
+No se presume que sea exclusivamente un portal italiano.
+
+El titular confirmó Universitaly: https://www.universitaly.it/borse-studio/atenei .
+Se resolvió su redirección a https://www.universitaly.it/it/borse-studio/atenei y
+se añadió esta última al registro para el lector que no sigue redirecciones.
+Es un catálogo de becas y ayudas universitarias italianas, no prueba de elegibilidad ni
+de vigencia de cada convocatoria. Total actual: 40 fuentes + Klaro en revisión manual.
