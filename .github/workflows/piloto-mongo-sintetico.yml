@@ -7,6 +7,7 @@ on:
       - 'src/automation/runtime-pilot.js'
       - 'test/runtime-pilot.test.js'
       - 'test/runtime-pilot.mongo.cjs'
+      - 'test/runtime-app-smoke.cjs'
       - '.github/workflows/piloto-mongo-sintetico.yml'
 permissions:
   contents: read
@@ -39,3 +40,13 @@ jobs:
         run: |
           export NODE_PATH="$RUNNER_TEMP/todobeca-pilot-test/node_modules"
           node --test test/runtime-pilot.test.js test/runtime-pilot.mongo.cjs
+      - name: Set the existing service default Node version
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+      - name: Install the locked full backend
+        run: npm ci --no-audit --no-fund
+      - name: Full application smoke test (synthetic Mongo only)
+        env:
+          TODOBECA_SYNTHETIC_MONGO_TEST: '1'
+        run: node --test test/runtime-app-smoke.cjs
