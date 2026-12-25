@@ -1,6 +1,7 @@
 const Becas = require("../models/beca-model");
 const generarSitemap = require("../services/generarSitemap");
 const slugify = require("slugify");
+const listaBecas = require("../services/listaBecas");
 
 const crearBeca = async (req, res) => {
   try {
@@ -9,6 +10,7 @@ const crearBeca = async (req, res) => {
     const beca = new Becas(becaData);
 
     await beca.save();
+    listaBecas.vaciar();
 
     await generarSitemap();
 
@@ -26,13 +28,13 @@ const crearBeca = async (req, res) => {
 
 const getBecas = async (req, res) => {
   try {
-    const beca = await Becas.find();
+    const lista = await listaBecas.obtener();
 
-    if (!beca || beca.length === 0) {
+    if (!lista) {
       return res.status(404).json({ message: "No se encontrarón becas" });
     }
 
-    res.status(200).json(beca);
+    res.status(200).type("json").send(lista);
   } catch (error) {
     console.error(error);
     res.status(500).json({
@@ -107,6 +109,7 @@ const updateBeca = async (req, res) => {
     const updatedBeca = await Becas.findByIdAndUpdate(id, updates, {
       new: true,
     });
+    listaBecas.vaciar();
 
     if (!updatedBeca) {
       return res.status(404).json({ message: "Beca no encontrada" });
@@ -131,6 +134,7 @@ const deleteBeca = async (req, res) => {
     const { id } = req.params;
 
     const deletedBeca = await Becas.findByIdAndDelete(id);
+    listaBecas.vaciar();
 
     if (!deletedBeca) {
       return res.status(404).json({ message: "Beca no encontrada" });
