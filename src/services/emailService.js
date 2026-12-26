@@ -105,7 +105,9 @@ const paso = (numero, titulo, texto) => `
 // Becas abiertas hoy. Si no se pueden contar, el mail sale igual, sin los números.
 async function contarBecas() {
   try {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = new Date().toLocaleDateString("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+    });
     const abiertas = await Beca.find({
       $or: [
         { fechaFinAplicacion: { $gte: hoy } },
