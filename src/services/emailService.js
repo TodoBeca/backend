@@ -2,7 +2,11 @@ const nodemailer = require("nodemailer");
 const Beca = require("../models/beca-model");
 require("dotenv").config();
 
-// Con SMTP_PASS cargada se envía desde el correo propio (Hostinger); si no, desde Gmail
+// Con RESEND_API_KEY los correos salen por la web de Resend (Render gratis bloquea el
+// envío común). Sin ella: con SMTP_PASS, desde Hostinger; si no, desde Gmail.
+const CLAVE_RESEND = (process.env.RESEND_API_KEY || "").trim();
+const CORREO = process.env.MAIL_FROM || "info@todobeca.com";
+
 const propio = !!process.env.SMTP_PASS;
 const REMITENTE = propio
   ? process.env.SMTP_USER || "info@todobeca.com"
@@ -165,10 +169,33 @@ const mailClave = (enlace) => ({
   }),
 });
 
+async function enviarPorResend(email, mail) {
+  const respuesta = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${CLAVE_RESEND}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: `TodoBeca <${CORREO}>`,
+      to: [email],
+      reply_to: CORREO,
+      ...mail,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!respuesta.ok) {
+    const detalle = await respuesta.text().catch(() => "");
+    throw new Error(`Resend ${respuesta.status}: ${detalle.slice(0, 300)}`);
+  }
+}
+
 const sendMail = async (email, token, firstName, type = "verify") => {
   const reset = type === "reset";
   const enlace = `${SITIO}/${reset ? "reset-password" : "confirmar"}.html?token=${token}`;
   const mail = reset ? mailClave(enlace) : await mailConfirmar(enlace, firstName);
+
+  if (CLAVE_RESEND) return enviarPorResend(email, mail);
 
   await transporter.sendMail({
     from: { name: "TodoBeca", address: REMITENTE },
