@@ -346,6 +346,37 @@ const enviarResumenPostulaciones = async (filas) => {
   });
 };
 
+// Al dueño del sitio, los lunes: los números de la semana y la copia de las becas
+const enviarSemana = async (datos, copia, enlace) => {
+  const n = (evento) => datos.pasos.find((p) => p.evento === evento).ahora;
+  const plural = (c, uno, varios) => `${c} ${c === 1 ? uno : varios}`;
+  const frase = `${plural(n("visita"), "visita", "visitas")}, ${plural(n("cuenta"), "cuenta nueva", "cuentas nuevas")} y ${plural(n("reunion"), "reunión reservada", "reuniones reservadas")}.`;
+  await mandar(process.env.MAIL_AVISOS || CORREO, {
+    subject: `Tu semana en TodoBeca: ${plural(n("visita"), "visita", "visitas")}, ${plural(n("reunion"), "reunión", "reuniones")}`,
+    text: `En los últimos 7 días: ${frase}\n\n${datos.pasos.map((p) => `${p.nombre}: ${p.ahora}`).join("\n")}\n\nVer todo: ${enlace}\n\nAdjunta va la copia de seguridad de tus ${copia.cantidad} becas. Guardá este correo.`,
+    html: marco({
+      adelanto: `En los últimos 7 días: ${frase}`,
+      titulo: "Tu semana en TodoBeca",
+      texto: `En los últimos 7 días: ${frase}`,
+      boton: "Ver los números",
+      enlace,
+      extra: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:34px;">${datos.pasos
+        .map(
+          (p) => `<tr><td align="left" style="padding:12px 0;border-top:1px solid #e3e8ee;${LETRA}color:#56606e;font-size:15px;line-height:1.4;">${p.nombre}${
+            datos.comparable ? `<br /><span style="color:#6b7482;font-size:13px;">La semana anterior: ${p.antes}</span>` : ""
+          }</td><td align="right" style="padding:12px 0;border-top:1px solid #e3e8ee;${LETRA}color:#050f45;font-size:20px;font-weight:800;">${p.ahora}</td></tr>`
+        )
+        .join("")}</table>${
+        datos.becas.length
+          ? `<p style="margin:26px 0 0;color:#56606e;font-size:15px;line-height:1.6;">La beca más vista: <strong style="color:#050f45;">${escapar(datos.becas[0][0])}</strong>.</p>`
+          : ""
+      }<p style="margin:26px 0 0;padding:16px 18px;border-radius:12px;background:#f3f8f8;color:#56606e;font-size:14px;line-height:1.6;text-align:left;"><strong style="color:#050f45;">Copia de seguridad.</strong> Adjuntas van tus ${copia.cantidad} becas. No hace falta que abras el archivo: con guardar este correo alcanza.</p>`,
+      pie: "Llega los lunes. Contamos visitas, no personas: no guardamos quién entró.",
+    }),
+    attachments: [copia.adjunto],
+  });
+};
+
 const mandar = async (para, mail) => {
   if (CLAVE_RESEND) return enviarPorResend(para, mail);
   const { reply_to: replyTo, attachments = [], ...resto } = mail;
@@ -477,6 +508,7 @@ module.exports = sendMail;
 module.exports.enviarAvisoBecas = enviarAvisoBecas;
 module.exports.enviarAvisoSaldo = enviarAvisoSaldo;
 module.exports.enviarRecordatorio = enviarRecordatorio;
+module.exports.enviarSemana = enviarSemana;
 module.exports.enviarResumenPostulaciones = enviarResumenPostulaciones;
 module.exports.enviarReunion = enviarReunion;
 module.exports.avisarReunion = avisarReunion;

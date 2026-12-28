@@ -138,7 +138,7 @@ const chatWithGPT = async (req, res) => {
 
       becasFiltradas = await Beca.find(query)
         .select(
-          "nombreBeca paisPostulante paisDestino regionDestino nivelAcademico tipoBeca areaEstudio cobertura requisitos informacionAdicional slug fechaFinAplicacion"
+          "nombreBeca paisPostulante paisDestino regionDestino nivelAcademico tipoBeca areaEstudio cobertura requisitos slug fechaFinAplicacion"
         )
         .limit(30)
         .lean();

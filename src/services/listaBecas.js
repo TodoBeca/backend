@@ -3,6 +3,9 @@
 // renueva sola cada 10 minutos, por si algo se cambia directamente en la base.
 const Becas = require("../models/beca-model");
 
+// La convocatoria oficial y su contacto son solo para el panel: no viajan al sitio
+const sinEnlace = (clave, valor) => (clave === "informacionAdicional" ? undefined : valor);
+
 const VIGENCIA = 10 * 60 * 1000;
 
 let guardada = null; // { texto, hora }
@@ -15,7 +18,7 @@ function pedir() {
   const versionPedida = version;
   const pedido = Becas.find()
     .then((becas) => {
-      const texto = becas.length ? JSON.stringify(becas) : null;
+      const texto = becas.length ? JSON.stringify(becas, sinEnlace) : null;
       // Si hubo un cambio mientras tanto, esta lista ya es vieja: no se guarda
       if (texto && versionPedida === version) {
         guardada = { texto, hora: Date.now() };

@@ -5,6 +5,8 @@ const Becas = require("../models/beca-model");
 const { pedirSesion } = require("../middlewares/sesion");
 const { etapaDeHoy, marca, sigueAbierta } = require("../services/postulaciones");
 
+const { medir } = require("../services/medicion");
+
 const routerPostulaciones = express.Router();
 const MAXIMO = 40;
 
@@ -54,6 +56,7 @@ routerPostulaciones.post("/:beca", conErrores(async (req, res) => {
     { $set: { avisar: true }, $setOnInsert: { creada: new Date(), avisados: etapa ? [marca(etapa, beca)] : [], informada: false } },
     { upsert: true, new: true }
   );
+  if (Date.now() - p.creada < 5000) medir("postulacion"); // recién anotada, no un segundo toque
   res.json(mostrar(p, beca));
 }));
 

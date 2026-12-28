@@ -7,12 +7,14 @@ const {
   getAllSettings,
 } = require("../controllers/chatController");
 
+const { pedirAdmin } = require("../middlewares/sesion");
+
 const routerChat = express.Router();
 
 routerChat.post("/chat", chatWithGPT);
-routerChat.get("/getActiveSettings/active", getActiveSettings);
-routerChat.get("/getAllSettings", getAllSettings);
-routerChat.post("/createSettings", createSettings);
-routerChat.put("/updateSettings/:id", updateSettings);
+routerChat.get("/getActiveSettings/active", pedirAdmin, getActiveSettings);
+routerChat.get("/getAllSettings", pedirAdmin, getAllSettings);
+routerChat.post("/createSettings", pedirAdmin, createSettings);
+routerChat.put("/updateSettings/:id", pedirAdmin, updateSettings);
 
 module.exports = routerChat;

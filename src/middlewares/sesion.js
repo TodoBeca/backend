@@ -67,6 +67,16 @@ function leerSaldo(token) {
   }
 }
 
+// Enlace del correo semanal: solo sirve para ver los números
+const firmarMedicion = () => jwt.sign({ medicion: true }, CLAVE, { expiresIn: "400d" });
+function leerMedicion(token) {
+  try {
+    return jwt.verify(String(token || ""), CLAVE).medicion === true;
+  } catch {
+    return false;
+  }
+}
+
 // Enlace del mail de la reunión: solo sirve para cancelarla
 const firmarTurno = (turno) => jwt.sign({ turno }, CLAVE, { expiresIn: "60d" });
 function leerTurno(token) {
@@ -79,4 +89,4 @@ function leerTurno(token) {
   }
 }
 
-module.exports = { firmarTurno, leerTurno, firmarSaldo, leerSaldo, firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };
+module.exports = { firmarMedicion, leerMedicion, firmarTurno, leerTurno, firmarSaldo, leerSaldo, firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };

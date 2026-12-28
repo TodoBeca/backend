@@ -43,6 +43,16 @@ const getBecas = async (req, res) => {
   }
 };
 
+// Para el panel: con el enlace a la convocatoria
+const getBecasAdmin = async (req, res) => {
+  try {
+    res.set("Cache-Control", "no-store").status(200).json(await Becas.find());
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ msg: "Hubo un problema al obtener las becas" });
+  }
+};
+
 const getBecaById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -54,6 +64,7 @@ const getBecaById = async (req, res) => {
     }
 
     const becaObj = beca.toObject();
+    delete becaObj.informacionAdicional; // solo para el panel
     becaObj.slug = slugify(beca.nombreBeca || "", {
       lower: true,
       strict: true,
@@ -106,6 +117,15 @@ const updateBeca = async (req, res) => {
     const { id } = req.params;
     const updates = req.body;
 
+    // Un enlace vacío no borra el que ya estaba: puede venir de un panel abierto desde antes,
+    // que no lo recibió. Para cambiarlo se escribe el nuevo.
+    if (updates.informacionAdicional) {
+      const previa = (await Becas.findById(id).lean())?.informacionAdicional || {};
+      for (const campo of ["sitioWeb", "correoContacto"]) {
+        if (!updates.informacionAdicional[campo] && previa[campo]) updates.informacionAdicional[campo] = previa[campo];
+      }
+    }
+
     const updatedBeca = await Becas.findByIdAndUpdate(id, updates, {
       new: true,
     });
@@ -154,6 +174,7 @@ const deleteBeca = async (req, res) => {
 module.exports = {
   crearBeca,
   getBecas,
+  getBecasAdmin,
   getBecaById,
   updateBeca,
   deleteBeca,

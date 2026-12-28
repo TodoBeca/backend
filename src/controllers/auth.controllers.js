@@ -1,5 +1,6 @@
 const Users = require("../models/user-model");
 const Postulacion = require("../models/postulacion-model");
+const { medir } = require("../services/medicion");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const sendMail = require("../services/emailService");
@@ -82,6 +83,7 @@ const createUser = async (req, res) => {
     });
 
     await user.save();
+    medir("cuenta");
 
     // La cuenta ya existe: si el mail falla, se puede volver a pedir desde el sitio
     let mailEnviado = true;
@@ -121,6 +123,7 @@ const verifyEmail = async (req, res) => {
     user.emailVerified = true;
     user.verificationToken = undefined;
     await user.save();
+    medir("cuenta_confirmada");
 
     res.send(`
   <html>
@@ -161,6 +164,7 @@ const confirmarEmail = async (req, res) => {
     user.emailVerified = true;
     user.verificationToken = undefined;
     await user.save();
+    medir("cuenta_confirmada");
 
     const datos = await Users.findById(user._id).select(OCULTOS);
     res.status(200).json({ token: crearToken(user), user: datos });

@@ -37,6 +37,7 @@ app.use(express.static(path.join(__dirname, "public")));
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
+  skip: (req) => req.path === "/medicion", // tiene su propio límite: contar no le quita pedidos a la persona
 });
 app.use(limiter);
 
@@ -53,6 +54,7 @@ app.use("/perfil", require("./src/routes/perfil"));
 app.use("/avisos", require("./src/routes/avisos"));
 app.use("/agenda", require("./src/routes/agenda"));
 app.use("/postulaciones", require("./src/routes/postulaciones"));
+app.use("/medicion", require("./src/routes/medicion"));
 
 const {
   generarSitemapController,

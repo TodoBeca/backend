@@ -11,18 +11,20 @@ const {
   deletePais,
 } = require("../controllers/parametros.controllers");
 
+const { pedirAdmin } = require("../middlewares/sesion");
+
 const routerParametros = express.Router();
 
 routerParametros.get("/getParametros", getParametros);
 
-routerParametros.post("/addIdioma", addIdioma);
-routerParametros.post("/addMultiplesIdiomas", addMultiplesIdiomas);
-routerParametros.put("/updateIdioma/:oldName", updateIdioma);
-routerParametros.delete("/deleteIdioma/:nombre", deleteIdioma);
+routerParametros.post("/addIdioma", pedirAdmin, addIdioma);
+routerParametros.post("/addMultiplesIdiomas", pedirAdmin, addMultiplesIdiomas);
+routerParametros.put("/updateIdioma/:oldName", pedirAdmin, updateIdioma);
+routerParametros.delete("/deleteIdioma/:nombre", pedirAdmin, deleteIdioma);
 
-routerParametros.post("/addPais", addPais);
-routerParametros.post("/addMultiplesPaises", addMultiplesPaises);
-routerParametros.put("/addPais/:oldName", updatePais);
-routerParametros.delete("/deletePais/:nombre", deletePais);
+routerParametros.post("/addPais", pedirAdmin, addPais);
+routerParametros.post("/addMultiplesPaises", pedirAdmin, addMultiplesPaises);
+routerParametros.put("/addPais/:oldName", pedirAdmin, updatePais);
+routerParametros.delete("/deletePais/:nombre", pedirAdmin, deletePais);
 
 module.exports = routerParametros;

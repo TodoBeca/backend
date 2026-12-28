@@ -5,6 +5,8 @@ const { enviarReunion, enviarCancelacion, avisarReunion } = require("../services
 const { firmarTurno, leerTurno } = require("../middlewares/sesion");
 const pagina = require("../utils/pagina");
 
+const { medir } = require("../services/medicion");
+
 const routerAgenda = express.Router();
 const texto = (v, largo) => (typeof v === "string" ? v.replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, largo) : "");
 
@@ -41,6 +43,7 @@ routerAgenda.post("/reservar", limite, async (req, res) => {
     return res.status(502).json({ codigo: "error" });
   }
   if (turno.error) return res.status(409).json({ codigo: turno.error });
+  medir("reunion");
   const datos = { id: turno.id, meet: turno.meet, inicio: turno.inicio, fin: turno.fin, nombre, email, mensaje, zona: zona || "America/Argentina/Buenos_Aires" };
   datos.token = firmarTurno({ id: datos.id, inicio: datos.inicio, fin: datos.fin, nombre, email, zona: datos.zona });
   avisarReunion(datos).catch((error) => console.error("Aviso de reunión:", error.message));

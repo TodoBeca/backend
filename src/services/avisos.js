@@ -6,6 +6,7 @@ const { evaluarRequisitos, sigueAbierta, interesBeca } = require("../compartido"
 const { enviarAvisoBecas } = require("./emailService");
 const { firmarBaja } = require("../middlewares/sesion");
 const { enviarRecordatorios, enviarResumen } = require("./postulaciones");
+const { enviarSemanal } = require("./medicion");
 
 const DIA = 864e5;
 const ENTRE_MAILS = 7 * DIA; // como mucho un mail por semana a cada persona
@@ -37,6 +38,7 @@ async function enviarAvisos() {
     });
   const recordatorios = await sinFrenar("Recordatorios", enviarRecordatorios(POR_VUELTA));
   await sinFrenar("Resumen", enviarResumen());
+  await sinFrenar("Semanal", enviarSemanal());
   const { enviados } = await enviarBecasNuevas(POR_VUELTA - recordatorios);
   return { estado: "ok", enviados, recordatorios };
 }
