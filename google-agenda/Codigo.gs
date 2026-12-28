@@ -66,6 +66,7 @@ function reservar(p) {
       description: p.nombre + '\n' + p.email + '\n\n' + p.mensaje,
       start: { dateTime: p.inicio, timeZone: ZONA },
       end: { dateTime: p.fin, timeZone: ZONA },
+      colorId: '8', // grafito
       extendedProperties: { private: { todobeca: 'si', mail: p.email } },
       conferenceData: { createRequest: { requestId: Utilities.getUuid(), conferenceSolutionKey: { type: 'hangoutsMeet' } } },
       reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 15 }] },
