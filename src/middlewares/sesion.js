@@ -57,4 +57,14 @@ function leerBaja(token) {
   }
 }
 
-module.exports = { firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };
+// Enlace del mail de saldo: solo sirve para avisar que se cargó
+const firmarSaldo = () => jwt.sign({ saldo: true }, CLAVE, { expiresIn: "120d" });
+function leerSaldo(token) {
+  try {
+    return jwt.verify(String(token || ""), CLAVE).saldo === true;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { firmarSaldo, leerSaldo, firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };

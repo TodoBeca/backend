@@ -232,6 +232,34 @@ const enviarAvisoBecas = async (persona, becas, tokenBaja) => {
   await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: persona.email, ...mail });
 };
 
+// Al dueño del sitio: queda poco saldo en OpenAI, o ya no queda
+const enviarAvisoSaldo = async (tipo, { cargado, gastado }, token) => {
+  const plata = (n) => `US$${Math.max(n, 0).toFixed(2).replace(".", ",")}`;
+  const listo = `${process.env.API_URL || "https://backend-8vsm.onrender.com"}/avisos/saldo?token=${token}`;
+  const cargar = "https://platform.openai.com/settings/organization/billing";
+  const agotado = tipo === "agotado";
+  const titulo = agotado ? "Se terminó el saldo de OpenAI" : "Queda poco saldo en OpenAI";
+  const texto = agotado
+    ? "El chat y la lectura del CV no van a funcionar hasta que cargues saldo. El resto del sitio sigue andando."
+    : `Quedan más o menos ${plata(cargado - gastado)} de los ${plata(cargado)} que cargaste. Cuando se terminen, el chat y la lectura del CV dejan de funcionar.`;
+  const mail = {
+    subject: titulo,
+    text: `${texto}\n\nCargar saldo: ${cargar}\n\nCuando lo cargues, avisale al sitio para que vuelva a contar: ${listo}`,
+    html: marco({
+      adelanto: texto,
+      titulo,
+      texto,
+      boton: "Cargar saldo",
+      enlace: cargar,
+      extra: `<p style="margin:26px 0 0;color:#56606e;font-size:15px;line-height:1.6;">¿Ya lo cargaste? <a href="${listo}" style="color:#1d8577;font-weight:700;">Avisale al sitio</a> para que vuelva a contar.</p>`,
+      pie: "Es un cálculo del sitio y puede diferir un poco del saldo que ves en OpenAI.",
+    }),
+  };
+  const para = process.env.MAIL_AVISOS || CORREO;
+  if (CLAVE_RESEND) return enviarPorResend(para, mail);
+  await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: para, ...mail });
+};
+
 const sendMail = async (email, token, firstName, type = "verify") => {
   const reset = type === "reset";
   const enlace = `${SITIO}/${reset ? "reset-password" : "confirmar"}.html?token=${token}`;
@@ -248,3 +276,4 @@ const sendMail = async (email, token, firstName, type = "verify") => {
 
 module.exports = sendMail;
 module.exports.enviarAvisoBecas = enviarAvisoBecas;
+module.exports.enviarAvisoSaldo = enviarAvisoSaldo;

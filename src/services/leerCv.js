@@ -1,9 +1,8 @@
-const OpenAI = require("openai");
+const { pedirIA, MODELO: VIGENTE } = require("./ia");
 
 // Lee el texto de un CV (o del PDF de LinkedIn) y devuelve los datos con la forma del perfil.
 // No guarda nada: la persona revisa lo encontrado y recién ahí se guarda.
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "sin-clave" });
-const MODELO = process.env.CV_MODEL || "gpt-6-luna";
+const MODELO = process.env.CV_MODEL || VIGENTE;
 const MAX_TEXTO = 90000; // unas 35 páginas: los CV académicos son largos y los idiomas suelen ir al final
 
 const TITULOS = ["Secundario", "Grado", "Posgrado", "Maestría", "Doctorado", "Posdoctorado"];
@@ -165,10 +164,9 @@ function limpiar(d) {
 }
 
 async function leerCv(contenido) {
-  const respuesta = await openai.chat.completions.create(
+  const respuesta = await pedirIA(
     {
       model: MODELO,
-      store: false, // que OpenAI no archive el pedido
       reasoning_effort: "low", // piensa un poco antes de contestar; así no acepta temperature
       max_completion_tokens: 9000,
       messages: [

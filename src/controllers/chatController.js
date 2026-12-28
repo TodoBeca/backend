@@ -1,14 +1,11 @@
-const OpenAI = require("openai");
+const { pedirIA, MODELO } = require("../services/ia");
 require("dotenv").config();
 const Beca = require("../models/beca-model");
 const ChatSettings = require("../models/chatSettings-model");
 const Usuario = require("../models/user-model");
 const { cumpleRequisitos } = require("../utils/scholarshipMatch");
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 // OpenAI dio de baja los modelos gpt-3.5 y gpt-4: si la configuración guardada pide uno, se usa el actual
-const MODELO = "gpt-6-luna";
 const modeloVigente = (guardado) => (!guardado || /^gpt-[34]/.test(guardado) ? MODELO : guardado);
 
 const extraerFiltrosPrompt = `
@@ -56,8 +53,7 @@ Respondé SOLO con la palabra "true" o "false" (en minúsculas), sin ningún otr
 `;
 
 
-  const response = await openai.chat.completions.create({
-    store: false,
+  const response = await pedirIA({
     model: MODELO,
     reasoning_effort: "none",
     messages: [
@@ -115,8 +111,7 @@ const chatWithGPT = async (req, res) => {
     const esConsulta = await esConsultaDeBecas(message);
 
     if (esConsulta) {
-      const filtroGPT = await openai.chat.completions.create({
-        store: false,
+      const filtroGPT = await pedirIA({
         model: modeloVigente(settings.model),
       reasoning_effort: "none",
         messages: [
@@ -233,8 +228,7 @@ Información del perfil del usuario:
       fullMessages.push({ role: "system", content: respuestaConBecas });
     }
 
-    const finalResponse = await openai.chat.completions.create({
-      store: false,
+    const finalResponse = await pedirIA({
       model: modeloVigente(settings.model),
       reasoning_effort: "none",
       messages: fullMessages,
