@@ -1,5 +1,6 @@
 const nodemailer = require("nodemailer");
 const Beca = require("../models/beca-model");
+const { esTodaEuropa } = require("../compartido");
 require("dotenv").config();
 
 // Con RESEND_API_KEY los correos salen por la web de Resend (Render gratis bloquea el
@@ -191,6 +192,46 @@ async function enviarPorResend(email, mail) {
   }
 }
 
+// Becas nuevas que van con el perfil de la persona
+const enviarAvisoBecas = async (persona, becas, tokenBaja) => {
+  const nombre = persona.personalData?.firstName || "";
+  const n = becas.length;
+  const baja = `${SITIO}/avisos.html?token=${tokenBaja}`;
+  const dia = (f) => f && f.slice(0, 10).split("-").reverse().join("/");
+  const lineas = becas.slice(0, 5).map((b) => ({
+    nombre: b.nombreBeca,
+    url: `${SITIO}/templateBeca.html?id=${b._id}`,
+    detalle: [
+      esTodaEuropa(b) ? "Europa" : b.paisDestino.length > 2 ? `${b.paisDestino.length} países` : b.paisDestino.join(" y "),
+      b.fechaFinAplicacion && `Cierra el ${dia(b.fechaFinAplicacion)}`,
+    ].filter(Boolean).join(" · "),
+  }));
+  const titulo = n === 1 ? "Hay una beca nueva para vos" : `Hay ${n} becas nuevas para vos`;
+  const mail = {
+    subject: titulo,
+    text: `${nombre}, ${titulo.toLowerCase()}. Cumplís los requisitos:\n\n${lineas
+      .map((l) => `${l.nombre}\n${l.detalle}\n${l.url}`)
+      .join("\n\n")}\n\nPara no recibir más estos avisos: ${baja}`,
+    html: marco({
+      adelanto: "Cumplís los requisitos y van con lo que buscás.",
+      titulo: `${escapar(nombre)}, ${titulo.charAt(0).toLowerCase()}${titulo.slice(1)}`,
+      texto: "Cumplís los requisitos y van con lo que buscás.",
+      boton: n === 1 ? "Ver la beca" : "Ver mis becas",
+      enlace: n === 1 ? lineas[0].url : `${SITIO}/profile.html`,
+      extra: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:34px;">${lineas
+        .map(
+          (l) => `<tr><td align="left" style="padding:16px 0;border-top:1px solid #e3e8ee;${LETRA}color:#56606e;font-size:14px;line-height:1.5;">
+        <a href="${l.url}" style="display:block;color:#050f45;font-size:16px;font-weight:700;text-decoration:none;">${escapar(l.nombre)}</a>${escapar(l.detalle)}</td></tr>`
+        )
+        .join("")}</table>`,
+      pie: `Te escribimos porque pediste avisos de becas nuevas, como mucho una vez por semana. <a href="${baja}" style="color:#1d8577;">Dejar de recibirlos</a>.`,
+    }),
+  };
+  if (CLAVE_RESEND)
+    return enviarPorResend(persona.email, { ...mail, headers: { "List-Unsubscribe": `<${baja}>` } });
+  await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: persona.email, ...mail });
+};
+
 const sendMail = async (email, token, firstName, type = "verify") => {
   const reset = type === "reset";
   const enlace = `${SITIO}/${reset ? "reset-password" : "confirmar"}.html?token=${token}`;
@@ -206,3 +247,4 @@ const sendMail = async (email, token, firstName, type = "verify") => {
 };
 
 module.exports = sendMail;
+module.exports.enviarAvisoBecas = enviarAvisoBecas;

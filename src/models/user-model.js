@@ -89,12 +89,21 @@ const userSchema = Schema({
     homeUniversitySupport: { type: Boolean, required: false },
     destinationAdmission: { type: Boolean, required: false },
     motivation: { type: String, required: false },
+    // Cuándo quiere empezar: un año ("2027") o "Todavía no sé"
+    when: { type: String, required: false },
+    // Quiere recibir por mail las becas nuevas para su perfil
+    alerts: { type: Boolean, required: false },
   },
   role: {
     type: String,
     default: "user",
   },
   imagen: { type: String, required: false },
+  // Lo maneja el servidor: desde cuándo mirar becas nuevas y cuándo salió el último mail
+  avisos: {
+    desde: { type: Date, required: false },
+    ultimo: { type: Date, required: false },
+  },
 });
 
 module.exports = model("User", userSchema);

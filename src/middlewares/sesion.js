@@ -18,7 +18,8 @@ const crearToken = (user) =>
 function leerSesion(req) {
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   try {
-    return jwt.verify(token, CLAVE);
+    const sesion = jwt.verify(token, CLAVE);
+    return sesion.userId ? sesion : null;
   } catch {
     return null;
   }
@@ -45,4 +46,15 @@ const pedirAdmin = (req, res, next) =>
 const puedeVer = (sesion, id) =>
   esAdmin(sesion) || String(sesion.userId) === String(id);
 
-module.exports = { crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };
+// Enlace para dejar de recibir avisos: solo sirve para eso y no vence
+const firmarBaja = (id) => jwt.sign({ baja: String(id) }, CLAVE);
+function leerBaja(token) {
+  try {
+    const { baja } = jwt.verify(String(token || ""), CLAVE);
+    return typeof baja === "string" ? baja : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };

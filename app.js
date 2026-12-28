@@ -49,6 +49,8 @@ app.use("/beca", require("./src/routes/beca"));
 app.use("/pais", require("./src/routes/pais"));
 app.use("/parametros", require("./src/routes/parametros"));
 app.use("/chat", require("./src/routes/chat"));
+app.use("/perfil", require("./src/routes/perfil"));
+app.use("/avisos", require("./src/routes/avisos"));
 
 const {
   generarSitemapController,
