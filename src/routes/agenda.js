@@ -1,7 +1,7 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const agenda = require("../services/agenda");
-const { enviarReunion, avisarReunion } = require("../services/emailService");
+const { enviarReunion, enviarCancelacion, avisarReunion } = require("../services/emailService");
 const { firmarTurno, leerTurno } = require("../middlewares/sesion");
 const pagina = require("../utils/pagina");
 
@@ -41,7 +41,8 @@ routerAgenda.post("/reservar", limite, async (req, res) => {
     return res.status(502).json({ codigo: "error" });
   }
   if (turno.error) return res.status(409).json({ codigo: turno.error });
-  const datos = { ...turno, nombre, email, mensaje, zona: zona || "America/Argentina/Buenos_Aires", token: firmarTurno(turno.id) };
+  const datos = { id: turno.id, meet: turno.meet, inicio: turno.inicio, fin: turno.fin, nombre, email, mensaje, zona: zona || "America/Argentina/Buenos_Aires" };
+  datos.token = firmarTurno({ id: datos.id, inicio: datos.inicio, fin: datos.fin, nombre, email, zona: datos.zona });
   avisarReunion(datos).catch((error) => console.error("Aviso de reunión:", error.message));
   try {
     await enviarReunion(datos);
@@ -58,11 +59,15 @@ routerAgenda.get("/cancelar", (req, res) => {
   res.send(pagina("¿Cancelás la reunión?", '<p>Después podés pedir otra cuando quieras.</p><form method="post"><button type="submit">Sí, cancelar</button></form>'));
 });
 routerAgenda.post("/cancelar", async (req, res) => {
-  const id = leerTurno(req.query.token);
-  if (!id) return res.status(400).send(VENCIDO);
+  const turno = leerTurno(req.query.token);
+  if (!turno) return res.status(400).send(VENCIDO);
   try {
-    const r = await agenda.cancelar(id);
-    if (!r.ya) avisarReunion({ cancelada: true, nombre: r.nombre, inicio: r.inicio }).catch((error) => console.error("Aviso de reunión:", error.message));
+    const r = await agenda.cancelar(turno.id);
+    if (!r.ya) {
+      const queja = (error) => console.error("Aviso de reunión:", error.message);
+      avisarReunion({ cancelada: true, nombre: r.nombre, inicio: r.inicio }).catch(queja);
+      if (turno.email) enviarCancelacion(turno).catch(queja);
+    }
     res.send(pagina("Reunión cancelada", '<p>Gracias por avisar. <a href="https://todobeca.com/#contact-section">Elegir otro horario</a></p>'));
   } catch (error) {
     console.error("Cancelar reunión:", error.message);

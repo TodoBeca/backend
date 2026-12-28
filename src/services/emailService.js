@@ -265,7 +265,7 @@ const mandar = async (para, mail) => {
   const { reply_to: replyTo, attachments = [], ...resto } = mail;
   await transporter.sendMail({
     from: { name: "TodoBeca", address: REMITENTE }, to: para, replyTo, ...resto,
-    attachments: attachments.map((a) => ({ filename: a.filename, content: a.content, encoding: "base64" })),
+    attachments: attachments.map((a) => ({ filename: a.filename, content: a.content, encoding: "base64", contentType: a.content_type })),
   });
 };
 
@@ -277,15 +277,39 @@ const cuandoEs = (inicio, zona) => {
 };
 const BUE = "America/Argentina/Buenos_Aires";
 
-// Para que la persona la sume a su calendario. Figura info@todobeca.com, no la cuenta de Google.
-function archivoCalendario({ id, inicio, fin, meet }) {
-  const f = (t) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, "");
-  return Buffer.from(
-    ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TodoBeca//Reuniones//ES", "METHOD:PUBLISH", "BEGIN:VEVENT", `UID:${id}@todobeca.com`,
-      `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(inicio)}`, `DTEND:${f(fin)}`, "SUMMARY:Reunión con TodoBeca", `ORGANIZER;CN=TodoBeca:mailto:${CORREO}`,
-      `LOCATION:${meet}`, `DESCRIPTION:Entrá desde ${meet}`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reunión con TodoBeca", "TRIGGER:-PT30M", "END:VALARM",
-      "END:VEVENT", "END:VCALENDAR", ""].join("\r\n")
-  ).toString("base64");
+// Invitación para el calendario de la persona: Gmail, Outlook y Apple la reconocen solos.
+// Quien invita es info@todobeca.com, no la cuenta de Google.
+const paraIcs = (t) => String(t).replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+const doblar = (linea) => {
+  const partes = [];
+  let actual = "";
+  for (const c of linea) {
+    if (Buffer.byteLength(actual + c) > 73) {
+      partes.push(actual);
+      actual = "";
+    }
+    actual += c;
+  }
+  return [...partes, actual].join("\r\n ");
+};
+const fechaIcs = (t) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, "");
+function invitacion({ id, inicio, fin, meet, nombre, email }, cancela) {
+  const metodo = cancela ? "CANCEL" : "REQUEST";
+  const lineas = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TodoBeca//Reuniones//ES", "CALSCALE:GREGORIAN", `METHOD:${metodo}`, "BEGIN:VEVENT",
+    `UID:${id}@todobeca.com`, `SEQUENCE:${cancela ? 1 : 0}`, `STATUS:${cancela ? "CANCELLED" : "CONFIRMED"}`,
+    `DTSTAMP:${fechaIcs(Date.now())}`, `DTSTART:${fechaIcs(inicio)}`, `DTEND:${fechaIcs(fin)}`, "SUMMARY:Reunión con TodoBeca",
+    `ORGANIZER;CN=TodoBeca:mailto:${CORREO}`,
+    `ATTENDEE;CN="${String(nombre).replace(/["\r\n]/g, "")}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${email}`,
+    ...(meet ? [`LOCATION:${meet}`, `DESCRIPTION:${paraIcs(`Entrá a la videollamada desde ${meet}`)}`] : []),
+    ...(cancela ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reunión con TodoBeca", "TRIGGER:-PT30M", "END:VALARM"]),
+    "END:VEVENT", "END:VCALENDAR", "",
+  ];
+  return {
+    filename: "reunion-todobeca.ics",
+    content: Buffer.from(lineas.map(doblar).join("\r\n")).toString("base64"),
+    content_type: `text/calendar; charset=utf-8; method=${metodo}`,
+  };
 }
 
 // A quien pidió la reunión
@@ -293,10 +317,14 @@ const enviarReunion = async (r) => {
   const { dia, hora } = cuandoEs(r.inicio, r.zona);
   const lugar = r.zona === BUE ? "hora de Argentina" : `hora de ${r.zona.split("/").pop().replace(/_/g, " ")}`;
   const cancelar = `${process.env.API_URL || "https://backend-8vsm.onrender.com"}/agenda/cancelar?token=${r.token}`;
+  const enGoogle = `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE", text: "Reunión con TodoBeca", dates: `${fechaIcs(r.inicio)}/${fechaIcs(r.fin)}`,
+    details: `Entrá a la videollamada desde ${r.meet}`, location: r.meet, ctz: r.zona,
+  })}`;
   const texto = `Nos vemos el ${dia} a las ${hora} (${lugar}). Son 20 minutos, por videollamada.`;
   await mandar(r.email, {
     subject: `Tu reunión con TodoBeca: ${dia}, ${hora}`,
-    text: `${texto}\n\nEntrá desde: ${r.meet}\n\n¿No podés? Cancelala: ${cancelar}`,
+    text: `${texto}\n\nEntrá desde: ${r.meet}\n\nAgregar a Google Calendar: ${enGoogle}\n\n¿No podés? Cancelala: ${cancelar}`,
     html: marco({
       adelanto: texto,
       titulo: "Tu reunión está confirmada",
@@ -304,10 +332,24 @@ const enviarReunion = async (r) => {
       boton: "Entrar a la reunión",
       enlace: r.meet,
       extra: `<p style="margin:26px 0 0;color:#56606e;font-size:15px;line-height:1.6;">Guardá este correo: el botón te lleva a la videollamada ese día. Tené a mano tu CV, si tenés uno.</p>
+      <p style="margin:18px 0 0;color:#56606e;font-size:15px;line-height:1.6;">Si no la ves en tu calendario, <a href="${escapar(enGoogle)}" style="color:#1d8577;font-weight:700;">agregala a Google Calendar</a> o abrí el archivo adjunto.</p>
       <p style="margin:14px 0 0;font-size:15px;"><a href="${cancelar}" style="color:#1d8577;font-weight:700;">No puedo, quiero cancelarla</a></p>`,
       pie: "Recibiste este correo porque alguien pidió una reunión en TodoBeca con esta dirección. Si no fuiste vos, cancelala o ignoralo.",
     }),
-    attachments: [{ filename: "reunion-todobeca.ics", content: archivoCalendario(r) }],
+    attachments: [invitacion(r)],
+  });
+};
+
+// Al cancelar: saca la reunión del calendario de la persona
+const enviarCancelacion = async (r) => {
+  const { dia, hora } = cuandoEs(r.inicio, r.zona || BUE);
+  const texto = `Cancelamos la reunión del ${dia} a las ${hora}. Podés elegir otro horario cuando quieras.`;
+  await mandar(r.email, {
+    subject: `Reunión cancelada: ${dia}, ${hora}`,
+    text: `${texto}\n\n${SITIO}/#contact-section`,
+    html: marco({ adelanto: texto, titulo: "Reunión cancelada", texto: escapar(texto), boton: "Elegir otro horario", enlace: `${SITIO}/#contact-section`,
+      pie: "Recibiste este correo porque tenías una reunión con TodoBeca." }),
+    attachments: [invitacion(r, true)],
   });
 };
 
@@ -350,3 +392,4 @@ module.exports.enviarAvisoBecas = enviarAvisoBecas;
 module.exports.enviarAvisoSaldo = enviarAvisoSaldo;
 module.exports.enviarReunion = enviarReunion;
 module.exports.avisarReunion = avisarReunion;
+module.exports.enviarCancelacion = enviarCancelacion;

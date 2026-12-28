@@ -68,11 +68,12 @@ function leerSaldo(token) {
 }
 
 // Enlace del mail de la reunión: solo sirve para cancelarla
-const firmarTurno = (id) => jwt.sign({ turno: String(id) }, CLAVE, { expiresIn: "60d" });
+const firmarTurno = (turno) => jwt.sign({ turno }, CLAVE, { expiresIn: "60d" });
 function leerTurno(token) {
   try {
     const { turno } = jwt.verify(String(token || ""), CLAVE);
-    return typeof turno === "string" ? turno : null;
+    if (typeof turno === "string") return { id: turno }; // enlaces de los primeros correos
+    return turno?.id ? turno : null;
   } catch {
     return null;
   }
