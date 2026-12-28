@@ -62,17 +62,30 @@ function armarHorarios({ ocupado = [], turnos = [], feriados = [] }, ahora = Dat
   return libres;
 }
 
+// La lista se contesta enseguida desde una copia y se actualiza por detrás.
+// Al reservar siempre se vuelve a mirar el calendario, así que una copia de unos minutos no molesta.
 let copia = null;
+let trayendo = null;
+function traer() {
+  trayendo ??= (async () => {
+    const ahora = Date.now();
+    const datos = await pedir({
+      accion: "ocupado",
+      desde: new Date(ahora).toISOString(),
+      hasta: new Date(ahora + (REGLAS.ventana + 1) * DIA).toISOString(),
+    });
+    copia = { cuando: ahora, datos };
+  })().finally(() => (trayendo = null));
+  return trayendo;
+}
 async function horarios(alDia) {
-  if (!alDia && copia && Date.now() - copia.cuando < 2 * MIN) return copia.lista;
-  const ahora = Date.now();
-  const datos = await pedir({
-    accion: "ocupado",
-    desde: new Date(ahora).toISOString(),
-    hasta: new Date(ahora + (REGLAS.ventana + 1) * DIA).toISOString(),
-  });
-  copia = { cuando: ahora, lista: armarHorarios(datos, ahora) };
-  return copia.lista;
+  const edad = copia ? Date.now() - copia.cuando : Infinity;
+  if (alDia) {
+    await trayendo?.catch(() => {}); // uno que ya venía en camino puede ser anterior
+    await traer();
+  } else if (edad > 15 * MIN) await traer();
+  else if (edad > MIN) traer().catch((error) => console.error("Agenda:", error.message));
+  return armarHorarios(copia.datos);
 }
 
 async function reservar({ inicio, nombre, email, mensaje }) {
