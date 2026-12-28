@@ -7,6 +7,10 @@ const { cumpleRequisitos } = require("../utils/scholarshipMatch");
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+// OpenAI dio de baja los modelos gpt-3.5 y gpt-4: si la configuración guardada pide uno, se usa el actual
+const MODELO = "gpt-6-luna";
+const modeloVigente = (guardado) => (!guardado || /^gpt-[34]/.test(guardado) ? MODELO : guardado);
+
 const extraerFiltrosPrompt = `
 Tu tarea es extraer filtros de búsqueda de una consulta en lenguaje natural sobre becas.
 Debés devolver un objeto JSON con las claves relevantes según la base de datos.
@@ -54,13 +58,14 @@ Respondé SOLO con la palabra "true" o "false" (en minúsculas), sin ningún otr
 
   const response = await openai.chat.completions.create({
     store: false,
-    model: "gpt-3.5-turbo",
+    model: MODELO,
+    reasoning_effort: "none",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: mensaje },
     ],
     temperature: 0,
-    max_tokens: 10,
+    max_completion_tokens: 16,
   });
 
   const content = response.choices[0].message.content.trim().toLowerCase();
@@ -112,13 +117,14 @@ const chatWithGPT = async (req, res) => {
     if (esConsulta) {
       const filtroGPT = await openai.chat.completions.create({
         store: false,
-        model: settings.model,
+        model: modeloVigente(settings.model),
+      reasoning_effort: "none",
         messages: [
           { role: "system", content: extraerFiltrosPrompt },
           { role: "user", content: message },
         ],
         temperature: 0,
-        max_tokens: 300,
+        max_completion_tokens: 300,
       });
 
       let filtros = {};
@@ -229,10 +235,11 @@ Información del perfil del usuario:
 
     const finalResponse = await openai.chat.completions.create({
       store: false,
-      model: settings.model,
+      model: modeloVigente(settings.model),
+      reasoning_effort: "none",
       messages: fullMessages,
       temperature: settings.temperature,
-      max_tokens: settings.maxTokens,
+      max_completion_tokens: settings.maxTokens,
     });
 
     const assistantReply = finalResponse.choices[0].message.content;
