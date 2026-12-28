@@ -26,8 +26,9 @@ Reglas:
 - estudios: solo títulos formales (secundario y universitarios). Cursos y talleres sueltos no van. "Grado" es licenciatura, ingeniería, bachelor, profesorado o tecnicatura universitaria. "Posgrado" es especialización o diplomatura. En carrera va el nombre de la carrera sin el tipo de título ("Biología", no "Licenciatura en Biología").
 - anioFin: año en que terminó, o en que dice que va a terminar. Si dice "actualidad" o "en curso" sin año previsto, null.
 - anioFinProbable: solo si anioFin es null. Si está en curso, sumá al año de inicio la duración habitual (Grado 5, Posgrado 1, Maestría 2, Doctorado 5) y nunca des un año anterior al actual. Si ya terminó pero no dice cuándo, estimalo con los otros estudios y trabajos. Si no hay ninguna pista de fechas, null.
-- promedio: solo si figura, con la escala que corresponda.
-- idiomas: si el texto dice el nivel del Marco Europeo (A1 a C2) o que es lengua materna (C2), seguro es true. Si solo dice algo como "avanzado", "intermedio" o "básico", estimá C1, B1 o A2 y poné seguro en false. Si no dice nivel, estimalo con seguro en false a partir de lo que haya: un examen (por ejemplo IELTS 7 es C1, TOEFL iBT 90 es B2), estudios o trabajo hechos en ese idioma, publicaciones, o el idioma en que está escrito el currículum. Si no hay ninguna pista, nivel null.
+- promedio: buscalo con cualquier nombre (promedio, GPA, nota media, calificación, media, average, CR) y en cualquier parte del texto. Va en el estudio al que se refiere; si no queda claro, en el título de Grado. Es el promedio de la carrera, no la nota de una materia, una tesis o un examen. Escribilo como número con punto decimal ("8,50" es 8.5).
+- escala: el máximo posible si el texto lo dice ("8,5/10" es 10, "GPA 3.7/4.0" es 4). Si no lo dice, la que se usa en el país de esa universidad (Argentina 10, Chile 7, Colombia 5, Perú 20, México 10, Estados Unidos 4).
+- idiomas: si el texto dice el nivel del Marco Europeo (A1 a C2) o que es lengua materna (C2), seguro es true. Si lo dice con palabras, en cualquier idioma, usá estas equivalencias con seguro en false: bilingüe C2; fluido, avanzado, excelente, "fluent" o "full professional" C1; muy bueno, intermedio alto, "upper intermediate" o "professional working" B2; bueno, intermedio, conversacional o "limited working" B1; básico, elemental o "elementary" A2; principiante o nociones A1. Si separa lectura, escritura y conversación, usá el nivel del medio. Si no dice nivel, estimalo con seguro en false a partir de lo que haya: un examen (por ejemplo IELTS 7 es C1, TOEFL iBT 90 es B2), estudios o trabajo hechos en ese idioma, publicaciones, o el idioma en que está escrito el currículum. Si no hay ninguna pista, nivel null.
 - idiomas: incluí también los que no figuran en una lista de idiomas pero se deducen con claridad de un examen o de estudios cursados en ese idioma, con seguro en false.
 - nacionalidad y fechaNacimiento: solo si están escritas de forma explícita. No las deduzcas del lugar donde vive o estudió.
 - nacionalidadProbable: solo si nacionalidad es null. El país que indican las pistas en conjunto: dónde hizo el secundario o su primer título, el código de teléfono, el documento, dónde empezó a trabajar. Si las pistas se contradicen o no alcanzan, null.
@@ -98,6 +99,15 @@ function fechaValida(v) {
   return f.toISOString().slice(0, 10) === v && edad > 13 && edad < 90 ? v : undefined;
 }
 
+// Si la escala no viene o no es de las del formulario, se deduce o se lleva a 10
+function promedioYEscala(promedio, escala) {
+  if (!entre(promedio, 0.1, 110)) return [];
+  if (!entre(escala, 4, 200)) escala = [4, 5, 10, 20, 100].find((e) => promedio <= e);
+  if (!escala || promedio > escala) return [];
+  if (ESCALAS.includes(escala)) return [Math.round(promedio * 100) / 100, escala];
+  return [Math.round((promedio * 1000) / escala) / 100, 10];
+}
+
 function limpiar(d) {
   const proximo = new Date().getFullYear() + 12;
   return {
@@ -116,8 +126,7 @@ function limpiar(d) {
     }),
     academicData: cada(d.estudios, 8, (e) => {
       if (!TITULOS.includes(e?.titulo)) return null;
-      const escala = ESCALAS.includes(e.escala) ? e.escala : undefined;
-      const promedio = escala && entre(e.promedio, 0.1, escala);
+      const [promedio, escala] = promedioYEscala(e.promedio, e.escala);
       return sinVacios({
         degree: e.titulo,
         discipline: texto(e.carrera, 120),
@@ -159,9 +168,8 @@ async function leerCv(contenido) {
     {
       model: MODELO,
       store: false, // que OpenAI no archive el pedido
-      reasoning_effort: "none", // sin esto no acepta temperature
-      temperature: 0,
-      max_completion_tokens: 4000,
+      reasoning_effort: "low", // piensa un poco antes de contestar; así no acepta temperature
+      max_completion_tokens: 9000,
       messages: [
         { role: "system", content: `${INSTRUCCIONES}\nHoy es ${new Date().toISOString().slice(0, 10)}.` },
         { role: "user", content: `<curriculum>\n${contenido.slice(0, MAX_TEXTO)}\n</curriculum>` },
