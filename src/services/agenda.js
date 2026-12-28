@@ -2,9 +2,10 @@
 // está ocupado y crea la reunión con Meet; los horarios que se ofrecen se deciden acá.
 const REGLAS = {
   dias: [1, 2, 3, 4, 5], // lunes a viernes
-  franjas: [["10:00", "13:00"], ["15:00", "18:00"]], // hora argentina
+  franjas: [["09:00", "18:00"]], // hora argentina
   duracion: 20,
-  pausa: 10,
+  cada: 30, // se ofrece a las 9:00, 9:30, 10:00…
+  margen: 20, // minutos libres antes y después de cualquier cosa del calendario
   anticipacion: 24, // horas
   ventana: 21, // días hacia adelante
   porDia: 4,
@@ -34,7 +35,7 @@ async function pedir(datos) {
 }
 
 function armarHorarios({ ocupado = [], turnos = [], feriados = [] }, ahora = Date.now()) {
-  const tomado = ocupado.map(([a, b]) => [+new Date(a) - REGLAS.pausa * MIN, +new Date(b) + REGLAS.pausa * MIN]);
+  const tomado = ocupado.map(([a, b]) => [+new Date(a) - REGLAS.margen * MIN, +new Date(b) + REGLAS.margen * MIN]);
   const porDia = {};
   turnos.forEach((t) => (porDia[fechaArg(new Date(t))] = (porDia[fechaArg(new Date(t))] || 0) + 1));
   const libres = [];
@@ -44,7 +45,7 @@ function armarHorarios({ ocupado = [], turnos = [], feriados = [] }, ahora = Dat
     if (feriados.includes(dia) || (porDia[dia] || 0) >= REGLAS.porDia) continue;
     for (const [desde, hasta] of REGLAS.franjas) {
       const fin = +new Date(`${dia}T${hasta}:00-03:00`);
-      for (let t = +new Date(`${dia}T${desde}:00-03:00`); t + REGLAS.duracion * MIN <= fin; t += (REGLAS.duracion + REGLAS.pausa) * MIN) {
+      for (let t = +new Date(`${dia}T${desde}:00-03:00`); t + REGLAS.duracion * MIN <= fin; t += REGLAS.cada * MIN) {
         const termina = t + REGLAS.duracion * MIN;
         if (t < ahora + REGLAS.anticipacion * 60 * MIN) continue;
         if (tomado.some(([a, b]) => t < b && termina > a)) continue;
@@ -71,7 +72,7 @@ async function horarios(alDia) {
 async function reservar({ inicio, nombre, email, mensaje }) {
   if (!(await horarios(true)).includes(inicio)) return { error: "ocupado" };
   const fin = new Date(+new Date(inicio) + REGLAS.duracion * MIN).toISOString();
-  const r = await pedir({ accion: "reservar", inicio, fin, nombre, email, mensaje });
+  const r = await pedir({ accion: "reservar", inicio, fin, margen: REGLAS.margen, nombre, email, mensaje });
   copia = null;
   if (r.error && !["ocupado", "ya_tiene"].includes(r.error)) throw new Error(r.error);
   return { ...r, inicio, fin };

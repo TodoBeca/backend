@@ -1,6 +1,8 @@
 // Agenda de TodoBeca. Corre en tu cuenta de Google: mira qué tenés ocupado y crea las reuniones con Meet.
 // Solo la usa el servidor de TodoBeca, con la dirección secreta que te da Google al implementarla.
 const ZONA = 'America/Argentina/Buenos_Aires';
+// Calendarios que se miran para saber si estás ocupado. 'primary' es el tuyo.
+const CALENDARIOS = ['primary'];
 
 function doPost(e) {
   let r;
@@ -22,8 +24,12 @@ function turnos(desde, hasta) {
 }
 
 function choques(desde, hasta) {
-  const r = Calendar.Freebusy.query({ timeMin: desde, timeMax: hasta, items: [{ id: 'primary' }] });
-  return r.calendars.primary.busy.map((b) => [b.start, b.end]);
+  const r = Calendar.Freebusy.query({ timeMin: desde, timeMax: hasta, items: CALENDARIOS.map((id) => ({ id: id })) });
+  return CALENDARIOS.reduce((todo, id) => {
+    const c = r.calendars[id];
+    if (!c || c.errors) throw new Error('No se pudo leer el calendario ' + id);
+    return todo.concat(c.busy.map((b) => [b.start, b.end]));
+  }, []);
 }
 
 function feriados(desde, hasta) {
@@ -48,7 +54,10 @@ function reservar(p) {
   const llave = LockService.getScriptLock();
   llave.waitLock(20000); // si dos personas eligen lo mismo a la vez, entra una sola
   try {
-    if (choques(p.inicio, p.fin).length) return { error: 'ocupado' };
+    const aire = (p.margen || 0) * 60000;
+    const desde = new Date(+new Date(p.inicio) - aire + 1000).toISOString();
+    const hasta = new Date(+new Date(p.fin) + aire - 1000).toISOString();
+    if (choques(desde, hasta).length) return { error: 'ocupado' };
     const lejos = new Date(Date.now() + 90 * 864e5).toISOString();
     const suyos = turnos(new Date().toISOString(), lejos).some((x) => x.extendedProperties.private.mail === p.email);
     if (suyos) return { error: 'ya_tiene' };
