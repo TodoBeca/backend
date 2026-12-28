@@ -47,11 +47,11 @@ const puedeVer = (sesion, id) =>
   esAdmin(sesion) || String(sesion.userId) === String(id);
 
 // Enlace para dejar de recibir avisos: solo sirve para eso y no vence
-const firmarBaja = (id) => jwt.sign({ baja: String(id) }, CLAVE);
+const firmarBaja = (id, de = "becas") => jwt.sign({ baja: String(id), de }, CLAVE);
 function leerBaja(token) {
   try {
-    const { baja } = jwt.verify(String(token || ""), CLAVE);
-    return typeof baja === "string" ? baja : null;
+    const { baja, de } = jwt.verify(String(token || ""), CLAVE);
+    return typeof baja === "string" ? { id: baja, de } : null;
   } catch {
     return null;
   }

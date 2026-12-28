@@ -8,5 +8,5 @@ const codigo = ["comun", "carreras", "areas", "calculoMatch", "interes"]
   .join("\n;\n");
 
 module.exports = new Function(
-  `${codigo}\n;return { evaluarRequisitos, sigueAbierta, interesBeca, esTodaEuropa };`
+  `${codigo}\n;return { hoyArgentina, evaluarRequisitos, sigueAbierta, interesBeca, esTodaEuropa };`
 )();

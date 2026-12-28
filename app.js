@@ -52,6 +52,7 @@ app.use("/chat", require("./src/routes/chat"));
 app.use("/perfil", require("./src/routes/perfil"));
 app.use("/avisos", require("./src/routes/avisos"));
 app.use("/agenda", require("./src/routes/agenda"));
+app.use("/postulaciones", require("./src/routes/postulaciones"));
 
 const {
   generarSitemapController,

@@ -1,5 +1,6 @@
 const express = require("express");
 const Users = require("../models/user-model");
+const Postulacion = require("../models/postulacion-model");
 const { enviarAvisos } = require("../services/avisos");
 const { saldoCargado } = require("../services/ia");
 const { leerBaja, leerSaldo } = require("../middlewares/sesion");
@@ -19,10 +20,11 @@ routerAvisos.post("/enviar", async (req, res) => {
 
 // Desde el enlace del mail, sin iniciar sesión
 routerAvisos.post("/baja", async (req, res) => {
-  const id = leerBaja(req.body?.token || req.query.token);
-  if (!id) return res.status(400).json({ codigo: "enlace" });
+  const baja = leerBaja(req.body?.token || req.query.token);
+  if (!baja) return res.status(400).json({ codigo: "enlace" });
   try {
-    await Users.updateOne({ _id: id }, { $set: { "scholarshipProfile.alerts": false } });
+    if (baja.de === "postulaciones") await Postulacion.updateMany({ usuario: baja.id }, { $set: { avisar: false } });
+    else await Users.updateOne({ _id: baja.id }, { $set: { "scholarshipProfile.alerts": false } });
     res.status(200).json({ ok: true });
   } catch (error) {
     console.error("Baja de avisos:", error.message);

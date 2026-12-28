@@ -5,6 +5,7 @@ const Tarea = require("../models/tarea-model");
 const { evaluarRequisitos, sigueAbierta, interesBeca } = require("../compartido");
 const { enviarAvisoBecas } = require("./emailService");
 const { firmarBaja } = require("../middlewares/sesion");
+const { enviarRecordatorios, enviarResumen } = require("./postulaciones");
 
 const DIA = 864e5;
 const ENTRE_MAILS = 7 * DIA; // como mucho un mail por semana a cada persona
@@ -28,6 +29,19 @@ async function tomarTurno() {
 
 async function enviarAvisos() {
   if (!(await tomarTurno())) return { estado: "ya_corrio" };
+  // Primero lo que tiene fecha. Si algo falla, lo demás sale igual.
+  const sinFrenar = (nombre, tarea) =>
+    tarea.catch((error) => {
+      console.error(`${nombre}:`, error.message);
+      return 0;
+    });
+  const recordatorios = await sinFrenar("Recordatorios", enviarRecordatorios(POR_VUELTA));
+  await sinFrenar("Resumen", enviarResumen());
+  const { enviados } = await enviarBecasNuevas(POR_VUELTA - recordatorios);
+  return { estado: "ok", enviados, recordatorios };
+}
+
+async function enviarBecasNuevas(cupo) {
   const ahora = new Date();
   const personas = await Users.find({
     "scholarshipProfile.alerts": true,
@@ -36,12 +50,12 @@ async function enviarAvisos() {
   })
     .sort({ "avisos.ultimo": 1 })
     .lean();
-  if (!personas.length) return { estado: "ok", enviados: 0 };
+  if (!personas.length) return { enviados: 0 };
 
   const abiertas = (await Becas.find().lean()).filter(sigueAbierta);
   let enviados = 0;
   for (const persona of personas) {
-    if (enviados >= POR_VUELTA) break;
+    if (enviados >= cupo) break;
     // La primera vez solo se anota desde cuándo mirar: lo ya cargado lo vio en su perfil
     const desde = persona.avisos?.desde;
     if (!desde) {
@@ -64,7 +78,7 @@ async function enviarAvisos() {
       if (/Resend 4(01|03|29)/.test(error.message)) break; // sin cupo o sin permiso: sigue mañana
     }
   }
-  return { estado: "ok", enviados };
+  return { enviados };
 }
 
 module.exports = { enviarAvisos };

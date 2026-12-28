@@ -1,4 +1,5 @@
 const Users = require("../models/user-model");
+const Postulacion = require("../models/postulacion-model");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const sendMail = require("../services/emailService");
@@ -322,6 +323,7 @@ const deleteUser = async (req, res) => {
       return res.status(404).json({ message: "Usuario no encontrado" });
     }
 
+    await Postulacion.deleteMany({ usuario: deletedUser._id }).catch((e) => console.error("Borrar postulaciones:", e.message));
     return res.status(200).json({ message: "Usuario eliminado con éxito" });
   } catch (error) {
     console.log(error);

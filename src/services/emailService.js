@@ -260,6 +260,92 @@ const enviarAvisoSaldo = async (tipo, { cargado, gastado }, token) => {
   await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: para, ...mail });
 };
 
+const enDias = (n) => (n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`);
+const fechaLarga = (f) =>
+  new Date(`${f.slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", day: "numeric", month: "long" });
+
+// A quien tocó "Me quiero presentar". La lista viene con la que cierra antes en primer lugar.
+const ETAPA = {
+  mes: {
+    titulo: "arrancá con los papeles",
+    texto: "Es lo que más tarda. Pedí ya tus títulos, tus notas y las cartas de recomendación.",
+  },
+  quincena: {
+    titulo: "¿cómo viene la carta?",
+    texto: "Leela de nuevo. Si la pudo haber escrito cualquiera, todavía le falta tu plus.",
+  },
+  final: {
+    titulo: "es la última chance",
+    texto: "No lo dejes para la última noche: a esa hora se cuelga todo. Revisá que no falte ningún papel y mandala.",
+  },
+};
+const enviarRecordatorio = async (persona, lista, tokenBaja) => {
+  const nombre = persona.personalData?.firstName || "";
+  const baja = `${SITIO}/avisos.html?de=postulaciones&token=${tokenBaja}`;
+  const url = (b) => (b.slug ? `${SITIO}/${b.slug}` : `${SITIO}/templateBeca.html?id=${b._id}`);
+  const [primera, ...otras] = lista;
+  const { titulo, texto } = ETAPA[primera.etapa];
+  const reunion = `${SITIO}/asesoramiento.html`;
+  const final = primera.etapa === "final";
+  const cierra = (x) => `cierra ${enDias(x.dias)}, el ${fechaLarga(x.beca.fechaFinAplicacion)}`;
+  const conNombre = nombre ? `${nombre}, ${titulo}` : titulo.replace(/^(¿?)(.)/, (_, a, b) => a + b.toUpperCase());
+  await mandar(persona.email, {
+    subject: `Cierra ${enDias(primera.dias)}: ${primera.beca.nombreBeca}`,
+    text: `${conNombre}\n\n${primera.beca.nombreBeca} ${cierra(primera)}. ${texto}\n\nVer la beca: ${url(primera.beca)}\nPedir una reunión gratis: ${reunion}${
+      otras.length ? `\n\nTambién se acercan:\n${otras.map((x) => `${x.beca.nombreBeca}: ${cierra(x)}. ${url(x.beca)}`).join("\n")}` : ""
+    }\n\nPara no recibir más estos avisos: ${baja}`,
+    html: marco({
+      adelanto: `${escapar(primera.beca.nombreBeca)} ${cierra(primera)}.`,
+      titulo: escapar(conNombre),
+      texto: `<a href="${url(primera.beca)}" style="color:#050f45;font-weight:700;">${escapar(primera.beca.nombreBeca)}</a> ${cierra(primera)}.<br /><br />${texto}`,
+      boton: final ? "Ver la beca" : "Pedir mi reunión gratis",
+      enlace: final ? url(primera.beca) : reunion,
+      extra: `<p style="margin:16px 0 0;color:#56606e;font-size:14px;line-height:1.6;">${
+        final
+          ? `¿Te trabaste con algo? <a href="${reunion}" style="color:#1d8577;font-weight:700;">Pedí una reunión gratis</a>.`
+          : "Son 20 minutos. Miramos cómo venís, ahora que hay tiempo de mejorar."
+      }</p>${
+        otras.length
+          ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:34px;"><tr><td align="left" style="padding:0 0 12px;${LETRA}color:#050f45;font-size:16px;font-weight:800;">También se acercan</td></tr>${otras
+              .map(
+                (x) => `<tr><td align="left" style="padding:14px 0;border-top:1px solid #e3e8ee;${LETRA}color:#56606e;font-size:14px;line-height:1.5;">
+        <a href="${url(x.beca)}" style="display:block;color:#050f45;font-size:16px;font-weight:700;text-decoration:none;">${escapar(x.beca.nombreBeca)}</a>C${cierra(x).slice(1)}</td></tr>`
+              )
+              .join("")}</table>`
+          : ""
+      }`,
+      pie: `Te escribimos porque tocaste “Me quiero presentar” en esta beca. <a href="${baja}" style="color:#1d8577;">Dejar de recibir estos avisos</a>.`,
+    }),
+    headers: { "List-Unsubscribe": `<${baja}>` },
+  });
+};
+
+// Al dueño del sitio: quiénes tocaron "Me quiero presentar"
+const enviarResumenPostulaciones = async (filas) => {
+  const quien = (p) => [p.personalData?.firstName, p.personalData?.lastName].filter(Boolean).join(" ") || p.email;
+  const cierra = (b) => (b.fechaFinAplicacion ? `cierra el ${fechaLarga(b.fechaFinAplicacion)}` : "sin fecha de cierre");
+  const n = new Set(filas.map((f) => f.persona.email)).size;
+  const titulo = n === 1 ? "Una persona se quiere presentar" : `${n} personas se quieren presentar`;
+  await mandar(process.env.MAIL_AVISOS || CORREO, {
+    subject: titulo,
+    text: `${titulo}\n\n${filas.map((f) => `${quien(f.persona)} (${f.persona.email}): ${f.beca.nombreBeca}, ${cierra(f.beca)}`).join("\n")}`,
+    html: marco({
+      adelanto: "Tocaron “Me quiero presentar” desde el último resumen.",
+      titulo,
+      texto: "Tocaron “Me quiero presentar” desde el último resumen.",
+      boton: "Abrir el panel",
+      enlace: "https://todobeca-admin.vercel.app",
+      extra: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:34px;">${filas
+        .map(
+          (f) => `<tr><td align="left" style="padding:14px 0;border-top:1px solid #e3e8ee;${LETRA}color:#56606e;font-size:14px;line-height:1.5;">
+        <strong style="display:block;color:#050f45;font-size:16px;">${escapar(quien(f.persona))}</strong><a href="mailto:${escapar(f.persona.email)}" style="color:#1d8577;">${escapar(f.persona.email)}</a><br />${escapar(f.beca.nombreBeca)}, ${cierra(f.beca)}</td></tr>`
+        )
+        .join("")}</table>`,
+      pie: "Llega como mucho una vez por día, solo si hubo alguien nuevo.",
+    }),
+  });
+};
+
 const mandar = async (para, mail) => {
   if (CLAVE_RESEND) return enviarPorResend(para, mail);
   const { reply_to: replyTo, attachments = [], ...resto } = mail;
@@ -390,6 +476,8 @@ const sendMail = async (email, token, firstName, type = "verify") => {
 module.exports = sendMail;
 module.exports.enviarAvisoBecas = enviarAvisoBecas;
 module.exports.enviarAvisoSaldo = enviarAvisoSaldo;
+module.exports.enviarRecordatorio = enviarRecordatorio;
+module.exports.enviarResumenPostulaciones = enviarResumenPostulaciones;
 module.exports.enviarReunion = enviarReunion;
 module.exports.avisarReunion = avisarReunion;
 module.exports.enviarCancelacion = enviarCancelacion;
