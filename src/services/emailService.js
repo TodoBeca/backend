@@ -272,11 +272,11 @@ const ETAPA = {
   },
   quincena: {
     titulo: "¿cómo viene la carta?",
-    texto: "Leela de nuevo. Si la pudo haber escrito cualquiera, todavía le falta tu plus.",
+    texto: "Es un buen momento para releerla y revisar que cuente lo que te distingue.",
   },
   final: {
-    titulo: "es la última chance",
-    texto: "No lo dejes para la última noche: a esa hora se cuelga todo. Revisá que no falte ningún papel y mandala.",
+    titulo: "faltan pocos días",
+    texto: "Revisá que no falte ningún papel y mandala con tiempo.",
   },
 };
 const enviarRecordatorio = async (persona, lista, tokenBaja) => {
