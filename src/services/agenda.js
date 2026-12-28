@@ -10,6 +10,12 @@ const REGLAS = {
   ventana: 21, // días hacia adelante
   porDia: 4,
 };
+// Feriados que caen siempre el mismo día
+const FIJOS = ["01-01", "03-24", "04-02", "05-01", "05-25", "06-20", "07-09", "12-08", "12-25"];
+// Los que cambian cada año: Carnaval, Jueves y Viernes Santo, y los trasladados al lunes.
+// A fin de cada año hay que sumar los del siguiente (y los días no laborables turísticos cuando se decreten).
+const MOVILES = ["2027-02-08", "2027-02-09", "2027-03-25", "2027-03-26", "2027-06-21", "2027-08-16", "2027-10-11", "2027-11-22"];
+const esFeriado = (dia) => FIJOS.includes(dia.slice(5)) || MOVILES.includes(dia);
 const MIN = 60e3;
 const DIA = 864e5;
 const ARG = -3 * 60 * MIN; // Argentina no cambia la hora
@@ -42,7 +48,7 @@ function armarHorarios({ ocupado = [], turnos = [], feriados = [] }, ahora = Dat
   for (let n = 0; n <= REGLAS.ventana; n++) {
     const dia = fechaArg(ahora + n * DIA);
     if (!REGLAS.dias.includes(new Date(`${dia}T12:00:00Z`).getUTCDay())) continue;
-    if (feriados.includes(dia) || (porDia[dia] || 0) >= REGLAS.porDia) continue;
+    if (esFeriado(dia) || feriados.includes(dia) || (porDia[dia] || 0) >= REGLAS.porDia) continue;
     for (const [desde, hasta] of REGLAS.franjas) {
       const fin = +new Date(`${dia}T${hasta}:00-03:00`);
       for (let t = +new Date(`${dia}T${desde}:00-03:00`); t + REGLAS.duracion * MIN <= fin; t += REGLAS.cada * MIN) {
