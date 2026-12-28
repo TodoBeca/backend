@@ -4,7 +4,8 @@ require("dotenv").config();
 
 // Con RESEND_API_KEY los correos salen por la web de Resend (Render gratis bloquea el
 // envío común). Sin ella: con SMTP_PASS, desde Hostinger; si no, desde Gmail.
-const CLAVE_RESEND = (process.env.RESEND_API_KEY || "").trim();
+// Al copiar y pegar la clave pueden colarse espacios o caracteres invisibles
+const CLAVE_RESEND = (process.env.RESEND_API_KEY || "").replace(/[^\w-]/g, "");
 const CORREO = process.env.MAIL_FROM || "info@todobeca.com";
 
 const propio = !!process.env.SMTP_PASS;
