@@ -4,7 +4,7 @@ const OpenAI = require("openai");
 // No guarda nada: la persona revisa lo encontrado y recién ahí se guarda.
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "sin-clave" });
 const MODELO = process.env.CV_MODEL || "gpt-6-luna";
-const MAX_TEXTO = 24000;
+const MAX_TEXTO = 90000; // unas 35 páginas: los CV académicos son largos y los idiomas suelen ir al final
 
 const TITULOS = ["Secundario", "Grado", "Posgrado", "Maestría", "Doctorado", "Posdoctorado"];
 const NIVELES = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -28,10 +28,11 @@ Reglas:
 - anioFinProbable: solo si anioFin es null. Si está en curso, sumá al año de inicio la duración habitual (Grado 5, Posgrado 1, Maestría 2, Doctorado 5) y nunca des un año anterior al actual. Si ya terminó pero no dice cuándo, estimalo con los otros estudios y trabajos. Si no hay ninguna pista de fechas, null.
 - promedio: buscalo con cualquier nombre (promedio, GPA, nota media, calificación, media, average, CR) y en cualquier parte del texto. Va en el estudio al que se refiere; si no queda claro, en el título de Grado. Es el promedio de la carrera, no la nota de una materia, una tesis o un examen. Escribilo como número con punto decimal ("8,50" es 8.5).
 - escala: el máximo posible si el texto lo dice ("8,5/10" es 10, "GPA 3.7/4.0" es 4). Si no lo dice, la que se usa en el país de esa universidad (Argentina 10, Chile 7, Colombia 5, Perú 20, México 10, Estados Unidos 4).
-- idiomas: si el texto dice el nivel del Marco Europeo (A1 a C2) o que es lengua materna (C2), seguro es true. Si lo dice con palabras, en cualquier idioma, usá estas equivalencias con seguro en false: bilingüe C2; fluido, avanzado, excelente, "fluent" o "full professional" C1; muy bueno, intermedio alto, "upper intermediate" o "professional working" B2; bueno, intermedio, conversacional o "limited working" B1; básico, elemental o "elementary" A2; principiante o nociones A1. Si separa lectura, escritura y conversación, usá el nivel del medio. Si no dice nivel, estimalo con seguro en false a partir de lo que haya: un examen (por ejemplo IELTS 7 es C1, TOEFL iBT 90 es B2), estudios o trabajo hechos en ese idioma, publicaciones, o el idioma en que está escrito el currículum. Si no hay ninguna pista, nivel null.
+- idiomas: si el texto dice el nivel del Marco Europeo (A1 a C2) o que es lengua materna (C2), seguro es true. Si lo dice con palabras, en cualquier idioma, usá estas equivalencias con seguro en false: bilingüe C2; fluido, avanzado, excelente, "fluent" o "full professional" C1; muy bueno, intermedio alto, "upper intermediate" o "professional working" B2; bueno, intermedio, conversacional o "limited working" B1; básico, elemental o "elementary" A2; principiante o nociones A1. Si separa lectura, escritura y conversación, usá el nivel del medio. Si no dice nivel, estimalo con seguro en false a partir de lo que haya: un examen, el más reciente si hay varios (TOEFL iBT: 72 a 94 B2, 95 a 113 C1, 114 o más C2; IELTS: 5.5 a 6.5 B2, 7 a 8 C1, 8.5 o más C2), estudios o trabajo hechos en ese idioma, publicaciones, o el idioma en que está escrito el currículum. Si no hay ninguna pista, nivel null.
 - idiomas: incluí también los que no figuran en una lista de idiomas pero se deducen con claridad de un examen o de estudios cursados en ese idioma, con seguro en false.
 - nacionalidad y fechaNacimiento: solo si están escritas de forma explícita. No las deduzcas del lugar donde vive o estudió.
 - nacionalidadProbable: solo si nacionalidad es null. El país que indican las pistas en conjunto: dónde hizo el secundario o su primer título, el código de teléfono, el documento, dónde empezó a trabajar. Si las pistas se contradicen o no alcanzan, null.
+- Leé el currículum completo, hasta el final: los idiomas, los exámenes y los promedios suelen estar en las últimas páginas.
 - experiencia: hasta 12, lo más relevante. detalle: una frase de hasta 200 caracteres.`;
 
 const oNulo = (tipo) => ({ type: [tipo, "null"] });

@@ -30,7 +30,7 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "500kb" })); // un CV largo supera los 100 kb que vienen por defecto
 
 app.use(express.static(path.join(__dirname, "public")));
 
