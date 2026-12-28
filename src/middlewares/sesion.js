@@ -67,4 +67,15 @@ function leerSaldo(token) {
   }
 }
 
-module.exports = { firmarSaldo, leerSaldo, firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };
+// Enlace del mail de la reunión: solo sirve para cancelarla
+const firmarTurno = (id) => jwt.sign({ turno: String(id) }, CLAVE, { expiresIn: "60d" });
+function leerTurno(token) {
+  try {
+    const { turno } = jwt.verify(String(token || ""), CLAVE);
+    return typeof turno === "string" ? turno : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { firmarTurno, leerTurno, firmarSaldo, leerSaldo, firmarBaja, leerBaja, crearToken, leerSesion, pedirSesion, pedirAdmin, puedeVer, esAdmin };

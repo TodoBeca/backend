@@ -260,6 +260,77 @@ const enviarAvisoSaldo = async (tipo, { cargado, gastado }, token) => {
   await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: para, ...mail });
 };
 
+const mandar = async (para, mail) => {
+  if (CLAVE_RESEND) return enviarPorResend(para, mail);
+  const { reply_to: replyTo, attachments = [], ...resto } = mail;
+  await transporter.sendMail({
+    from: { name: "TodoBeca", address: REMITENTE }, to: para, replyTo, ...resto,
+    attachments: attachments.map((a) => ({ filename: a.filename, content: a.content, encoding: "base64" })),
+  });
+};
+
+const cuandoEs = (inicio, zona) => {
+  const f = new Date(inicio);
+  const dia = f.toLocaleDateString("es-AR", { timeZone: zona, weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+  const hora = f.toLocaleTimeString("es-AR", { timeZone: zona, hour: "2-digit", minute: "2-digit", hour12: false });
+  return { dia, hora };
+};
+const BUE = "America/Argentina/Buenos_Aires";
+
+// Para que la persona la sume a su calendario. Figura info@todobeca.com, no la cuenta de Google.
+function archivoCalendario({ id, inicio, fin, meet }) {
+  const f = (t) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, "");
+  return Buffer.from(
+    ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TodoBeca//Reuniones//ES", "METHOD:PUBLISH", "BEGIN:VEVENT", `UID:${id}@todobeca.com`,
+      `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(inicio)}`, `DTEND:${f(fin)}`, "SUMMARY:Reunión con TodoBeca", `ORGANIZER;CN=TodoBeca:mailto:${CORREO}`,
+      `LOCATION:${meet}`, `DESCRIPTION:Entrá desde ${meet}`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reunión con TodoBeca", "TRIGGER:-PT30M", "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR", ""].join("\r\n")
+  ).toString("base64");
+}
+
+// A quien pidió la reunión
+const enviarReunion = async (r) => {
+  const { dia, hora } = cuandoEs(r.inicio, r.zona);
+  const lugar = r.zona === BUE ? "hora de Argentina" : `hora de ${r.zona.split("/").pop().replace(/_/g, " ")}`;
+  const cancelar = `${process.env.API_URL || "https://backend-8vsm.onrender.com"}/agenda/cancelar?token=${r.token}`;
+  const texto = `Nos vemos el ${dia} a las ${hora} (${lugar}). Son 20 minutos, por videollamada.`;
+  await mandar(r.email, {
+    subject: `Tu reunión con TodoBeca: ${dia}, ${hora}`,
+    text: `${texto}\n\nEntrá desde: ${r.meet}\n\n¿No podés? Cancelala: ${cancelar}`,
+    html: marco({
+      adelanto: texto,
+      titulo: "Tu reunión está confirmada",
+      texto: escapar(texto),
+      boton: "Entrar a la reunión",
+      enlace: r.meet,
+      extra: `<p style="margin:26px 0 0;color:#56606e;font-size:15px;line-height:1.6;">Guardá este correo: el botón te lleva a la videollamada ese día. Tené a mano tu CV, si tenés uno.</p>
+      <p style="margin:14px 0 0;font-size:15px;"><a href="${cancelar}" style="color:#1d8577;font-weight:700;">No puedo, quiero cancelarla</a></p>`,
+      pie: "Recibiste este correo porque alguien pidió una reunión en TodoBeca con esta dirección. Si no fuiste vos, cancelala o ignoralo.",
+    }),
+    attachments: [{ filename: "reunion-todobeca.ics", content: archivoCalendario(r) }],
+  });
+};
+
+// Al dueño del sitio: reunión nueva o cancelada
+const avisarReunion = async (r) => {
+  const { dia, hora } = r.inicio ? cuandoEs(r.inicio, BUE) : { dia: "", hora: "" };
+  const titulo = r.cancelada ? "Cancelaron una reunión" : "Tenés una reunión nueva";
+  const linea = `${r.nombre || "Alguien"}, ${dia} a las ${hora}.`;
+  await mandar(process.env.MAIL_AVISOS || CORREO, {
+    subject: `${titulo}: ${r.nombre || ""}, ${dia} ${hora}`,
+    text: [linea, r.email, r.mensaje, r.meet].filter(Boolean).join("\n\n"),
+    ...(r.email ? { reply_to: r.email } : {}),
+    html: marco({
+      adelanto: escapar(linea),
+      titulo,
+      texto: [linea, r.email, r.mensaje].filter(Boolean).map(escapar).join("<br /><br />").replace(/\n/g, "<br />"),
+      boton: r.meet ? "Entrar a la reunión" : "Ver mi calendario",
+      enlace: r.meet || "https://calendar.google.com",
+      pie: "Podés responder este correo para escribirle a la persona.",
+    }),
+  });
+};
+
 const sendMail = async (email, token, firstName, type = "verify") => {
   const reset = type === "reset";
   const enlace = `${SITIO}/${reset ? "reset-password" : "confirmar"}.html?token=${token}`;
@@ -277,3 +348,5 @@ const sendMail = async (email, token, firstName, type = "verify") => {
 module.exports = sendMail;
 module.exports.enviarAvisoBecas = enviarAvisoBecas;
 module.exports.enviarAvisoSaldo = enviarAvisoSaldo;
+module.exports.enviarReunion = enviarReunion;
+module.exports.avisarReunion = avisarReunion;
