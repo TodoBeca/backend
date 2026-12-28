@@ -1,0 +1,163 @@
+[
+  {
+    "name": "Becas sin Fronteras",
+    "url": "https://becas-sin-fronteras.com/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Becas para Latinos",
+    "url": "https://becasparalatinos.com/becas/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "INDESGUA",
+    "url": "https://indesgua.org.gt/blog-etp/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Becas y Convocatorias",
+    "url": "https://becasyconvocatorias.org/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Hotcourses",
+    "url": "https://www.hotcourseslatinoamerica.com/study/international-scholarships.html",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "WeMakeScholars",
+    "url": "https://www.wemakescholars.com/scholarship",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "iApply",
+    "url": "https://iapply.org/grants?lang=en",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Appily",
+    "url": "https://www.appily.com/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Niche",
+    "url": "https://www.niche.com/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Bold",
+    "url": "https://bold.org/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Klaro",
+    "url": "https://klaro.fr/",
+    "kind": "discovery",
+    "enabled": false,
+    "accessVerified": false
+  },
+  {
+    "name": "DAAD",
+    "url": "https://www.daad-argentina.org/es/",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "CampusBourses",
+    "url": "https://campusbourses.campusfrance.org/",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Campus China",
+    "url": "https://www.campuschina.org/scholarships/index.html?k=Chinese%20Government%20Scholarships",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Universitaly",
+    "url": "https://www.universitaly.it/it/borse-studio/atenei",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Campus Iberoamérica",
+    "url": "https://www.campusiberoamerica.com/es",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Santander",
+    "url": "https://www.santanderopenacademy.com/es/sites/scholarships.html",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Campus Argentina Global",
+    "url": "https://campusargentinaglobal.gob.ar/",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "CONICET",
+    "url": "https://www.conicet.gov.ar/",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "UNCuyo",
+    "url": "https://www.uncuyo.edu.ar/relacionesinternacionales/convocatorias",
+    "kind": "institutional",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "Eurodesk",
+    "url": "https://programmes.eurodesk.eu/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "FindAPhD",
+    "url": "https://www.findaphd.com/",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  },
+  {
+    "name": "PhDportal",
+    "url": "https://www.phdportal.com/search/scholarships/phd",
+    "kind": "discovery",
+    "enabled": true,
+    "accessVerified": false
+  }
+]
