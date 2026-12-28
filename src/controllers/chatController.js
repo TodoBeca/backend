@@ -51,10 +51,9 @@ Considerá que es una consulta de becas si:
 Respondé SOLO con la palabra "true" o "false" (en minúsculas), sin ningún otro texto o explicación.
 `;
 
-  console.log("\n🔍 Analizando si es consulta de becas...");
-  console.log("📝 Mensaje a analizar:", mensaje);
 
   const response = await openai.chat.completions.create({
+    store: false,
     model: "gpt-3.5-turbo",
     messages: [
       { role: "system", content: systemPrompt },
@@ -65,8 +64,6 @@ Respondé SOLO con la palabra "true" o "false" (en minúsculas), sin ningún otr
   });
 
   const content = response.choices[0].message.content.trim().toLowerCase();
-  console.log("🤖 Respuesta de GPT:", content);
-  console.log("✅ Es consulta de becas:", content === "true");
 
   return content === "true";
 };
@@ -90,11 +87,7 @@ const construirQueryDesdeFiltros = (filtros) => {
 const chatWithGPT = async (req, res) => {
   try {
     const { message, userData, history = [] } = req.body;
-    console.log("\n📝 ====== NUEVA CONVERSACIÓN ======");
-    console.log("📩 Mensaje recibido:", message);
-    console.log("👤 Estado del usuario:", userData ? "Logeado" : "No logeado");
     if (userData) {
-      console.log("📋 Perfil del usuario:", JSON.stringify(userData, null, 2));
     }
 
     if (!message) {
@@ -115,11 +108,10 @@ const chatWithGPT = async (req, res) => {
     let respuestaConBecas = "";
 
     const esConsulta = await esConsultaDeBecas(message);
-    console.log("🔍 ¿Es consulta de becas?:", esConsulta);
 
     if (esConsulta) {
-      console.log("\n🔎 Extrayendo filtros de la consulta...");
       const filtroGPT = await openai.chat.completions.create({
+        store: false,
         model: settings.model,
         messages: [
           { role: "system", content: extraerFiltrosPrompt },
@@ -132,22 +124,16 @@ const chatWithGPT = async (req, res) => {
       let filtros = {};
       try {
         filtros = JSON.parse(filtroGPT.choices[0].message.content);
-        console.log("✅ Filtros extraídos:", JSON.stringify(filtros, null, 2));
       } catch (e) {
-        console.error("❌ Error al parsear filtros:", e);
+        console.error("Chat: no se entendieron los filtros");
       }
 
       const query = construirQueryDesdeFiltros(filtros);
-      console.log("🔍 Query construida:", JSON.stringify(query, null, 2));
 
       // Agregar filtro de disponibilidad
       const hoy = new Date().toISOString().split("T")[0]; // Formato YYYY-MM-DD
       query.fechaFinAplicacion = { $gte: hoy };
 
-      console.log("📅 Filtro de fecha aplicado:", {
-        fechaHoy: hoy,
-        filtro: query.fechaFinAplicacion,
-      });
 
       becasFiltradas = await Beca.find(query)
         .select(
@@ -156,16 +142,11 @@ const chatWithGPT = async (req, res) => {
         .limit(30)
         .lean();
 
-      console.log(
-        `📊 Becas encontradas antes de filtrar: ${becasFiltradas.length}`
-      );
 
       if (userData) {
-        console.log("\n👤 Aplicando filtros según perfil del usuario...");
         becasFiltradas = becasFiltradas
           .map((beca) => {
             const cumple = cumpleRequisitos(userData, beca);
-            console.log(`📋 Beca "${beca.nombreBeca}": ${cumple}`);
             return {
               ...beca,
               cumpleRequisitos:
@@ -177,18 +158,9 @@ const chatWithGPT = async (req, res) => {
             };
           })
           .filter((b) => b.cumpleRequisitos !== null);
-        console.log(
-          `📊 Becas después de filtrar por perfil: ${becasFiltradas.length}`
-        );
       } else {
-        console.log(
-          "\n⚠️ No hay datos del usuario. Mostrando becas sin filtrar."
-        );
         if (becasFiltradas.length > 5) {
           becasFiltradas = becasFiltradas.slice(0, 5);
-          console.log(
-            "📉 Mostrando solo 5 becas por falta de perfil del usuario."
-          );
         }
       }
 
@@ -206,7 +178,6 @@ const chatWithGPT = async (req, res) => {
     ];
 
     if (userData) {
-      console.log("\n📋 Agregando contexto del perfil del usuario...");
 
       // Obtener el nivel académico más alto
       const nivelAcademico =
@@ -233,9 +204,6 @@ const chatWithGPT = async (req, res) => {
 
       const perfilContext = `
 Información del perfil del usuario:
-- Nombre: ${userData.personalData?.firstName || "No especificado"} ${
-        userData.personalData?.lastName || ""
-      }
 - Nacionalidad: ${userData.personalData?.nationality || "No especificada"}
 - Nacionalidades adicionales: ${
         userData.personalData?.additionalCitizenship?.join(", ") ||
@@ -250,31 +218,17 @@ Información del perfil del usuario:
           .join(", ") || "No especificados"
       }
 - Edad: ${edad}
-- Género: ${
-        userData.personalData?.gender === "M"
-          ? "Masculino"
-          : userData.personalData?.gender === "F"
-          ? "Femenino"
-          : "No especificado"
-      }
-- Grupos minoritarios: ${
-        userData.personalData?.minorityGroups?.join(", ") || "No especificados"
-      }
 `;
 
-      console.log("📝 Contexto del perfil:", perfilContext);
       fullMessages.push({ role: "system", content: perfilContext });
     }
 
     if (respuestaConBecas) {
-      console.log(
-        "\n📊 Agregando información de becas encontradas al contexto..."
-      );
       fullMessages.push({ role: "system", content: respuestaConBecas });
     }
 
-    console.log("\n🤖 Generando respuesta con GPT...");
     const finalResponse = await openai.chat.completions.create({
+      store: false,
       model: settings.model,
       messages: fullMessages,
       temperature: settings.temperature,
@@ -282,8 +236,6 @@ Información del perfil del usuario:
     });
 
     const assistantReply = finalResponse.choices[0].message.content;
-    console.log("💬 Respuesta generada:", assistantReply);
-    console.log("✅ ====== FIN DE LA CONVERSACIÓN ======\n");
 
     res.status(200).json({
       success: true,
@@ -292,7 +244,7 @@ Información del perfil del usuario:
       becas: becasFiltradas,
     });
   } catch (error) {
-    console.error("\n❌ Error en chatWithGPT:", error);
+    console.error("Chat:", error.status || "", error.code || error.name);
     res.status(500).json({
       success: false,
       message: "Error al procesar tu solicitud",
