@@ -113,15 +113,17 @@ async function informe({ carrera = "", nivel = "", region = "", nacionalidad = "
       { $limit: 30 },
     ])).map((x) => [x._id, x.n]);
   const visibles = (filas) => (paraCompartir ? filas.filter(([, n]) => n >= MINIMO) : filas);
-  const [carreras, paises, guardadas] = await Promise.all([
+  const [carreras, paises, cobertura, guardadas] = await Promise.all([
     buscado("busca_carrera"),
     buscado("busca_pais"),
+    buscado("busca_cobertura"),
     Postulacion.aggregate([{ $group: { _id: "$beca", n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 20 }]),
   ]);
   const nombres = new Map((await Becas.find({ _id: { $in: guardadas.map((g) => g._id) } }).select("nombreBeca").lean()).map((b) => [String(b._id), b.nombreBeca]));
   respuesta.sitio = [
     { id: "busca_carrera", nombre: "Carreras más buscadas en el sitio", filas: visibles(carreras) },
     { id: "busca_pais", nombre: "Países más buscados en el sitio", filas: visibles(paises) },
+    { id: "busca_cobertura", nombre: "Buscan solo cobertura completa", filas: visibles(cobertura).map(([, n]) => ["Veces que usaron el filtro", n]) },
     { id: "favoritas", nombre: "Becas más guardadas", filas: visibles(guardadas.filter((g) => nombres.has(String(g._id))).map((g) => [nombres.get(String(g._id)), g.n])) },
   ];
   return respuesta;

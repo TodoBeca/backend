@@ -27,6 +27,7 @@ async function medirDesdeSitio({ evento, detalle } = {}) {
   if (evento === "pagina" && PAGINAS.includes(detalle)) return medir(evento, detalle), true;
   if (evento === "beca" && /^[a-f0-9]{24}$/.test(detalle) && isValidObjectId(detalle) && (await Becas.exists({ _id: detalle }))) return medir(evento, detalle), true;
   if (evento === "busca_carrera" && BUSCABLES.has(detalle)) return medir(evento, detalle), true;
+  if (evento === "busca_cobertura" && detalle === "completa") return medir(evento, detalle), true;
   if (evento === "busca_pais" && detalle.length < 60 && (await Becas.exists({ paisDestino: detalle }))) return medir(evento, detalle), true;
   return false;
 }
