@@ -4,7 +4,7 @@ const Medicion = require("../models/medicion-model");
 const Becas = require("../models/beca-model");
 const Pais = require("../models/pais-model");
 const Tarea = require("../models/tarea-model");
-const { hoyArgentina } = require("../compartido");
+const { hoyArgentina, CARRERAS, ESPECIALIDADES } = require("../compartido");
 
 const DIA = 864e5;
 
@@ -20,11 +20,14 @@ function medir(evento, detalle = "") {
 // Lo que puede mandar el sitio. Cualquier otra cosa se descarta.
 const ORIGENES = ["google", "instagram", "linkedin", "facebook", "whatsapp", "ia", "correo", "directo", "otro"];
 const PAGINAS = ["inicio", "quienes-somos", "informes", "faq", "asesoramiento", "registro", "beca"];
+const BUSCABLES = new Set([...CARRERAS, ...ESPECIALIDADES].map((c) => c.nombre));
 async function medirDesdeSitio({ evento, detalle } = {}) {
   if (typeof detalle !== "string") return false;
   if (evento === "visita" && ORIGENES.includes(detalle)) return medir(evento, detalle), true;
   if (evento === "pagina" && PAGINAS.includes(detalle)) return medir(evento, detalle), true;
   if (evento === "beca" && /^[a-f0-9]{24}$/.test(detalle) && isValidObjectId(detalle) && (await Becas.exists({ _id: detalle }))) return medir(evento, detalle), true;
+  if (evento === "busca_carrera" && BUSCABLES.has(detalle)) return medir(evento, detalle), true;
+  if (evento === "busca_pais" && detalle.length < 60 && (await Becas.exists({ paisDestino: detalle }))) return medir(evento, detalle), true;
   return false;
 }
 

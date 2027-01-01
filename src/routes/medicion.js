@@ -1,7 +1,8 @@
 const express = require("express");
 const { medirDesdeSitio, resumen } = require("../services/medicion");
-const { leerMedicion } = require("../middlewares/sesion");
+const { leerMedicion, pedirAdmin } = require("../middlewares/sesion");
 const pagina = require("../utils/pagina");
+const informe = require("../services/informe");
 
 const rateLimit = require("express-rate-limit");
 
@@ -40,6 +41,16 @@ routerMedicion.get("/ver", async (req, res) => {
   } catch (error) {
     console.error("Ver medición:", error.message);
     res.status(500).send(pagina("No se pudo cargar", "<p>Probá de nuevo en un rato.</p>"));
+  }
+});
+
+// Los totales para los informes a universidades, en el panel
+routerMedicion.get("/informe", pedirAdmin, async (req, res) => {
+  try {
+    res.set("Cache-Control", "no-store").json(await informe(req.query));
+  } catch (error) {
+    console.error("Informe:", error.message);
+    res.status(500).json({ message: "No se pudo armar el informe." });
   }
 });
 

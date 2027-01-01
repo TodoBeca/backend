@@ -3,10 +3,10 @@
 const fs = require("fs");
 const path = require("path");
 
-const codigo = ["comun", "carreras", "areas", "calculoMatch", "interes"]
+const codigo = ["comun", "carreras", "especialidades", "areas", "calculoMatch", "interes"]
   .map((nombre) => fs.readFileSync(path.join(__dirname, `${nombre}.js`), "utf8"))
   .join("\n;\n");
 
 module.exports = new Function(
-  `${codigo}\n;return { hoyArgentina, evaluarRequisitos, sigueAbierta, interesBeca, esTodaEuropa };`
+  `${codigo}\n;return { hoyArgentina, evaluarRequisitos, sigueAbierta, interesBeca, esTodaEuropa, CARRERAS, ESPECIALIDADES };`
 )();

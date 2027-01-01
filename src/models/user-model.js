@@ -17,6 +17,7 @@ const userSchema = Schema({
     nationality: { type: String, required: false },
     additionalCitizenship: { type: [String], required: false },
     currentCity: { type: String, required: false },
+    residenceCountry: { type: String, required: false, maxlength: 60 },
     minorityGroups: {
       type: [String],
       enum: [
@@ -83,6 +84,8 @@ const userSchema = Schema({
     countriesOfInterest: { type: [String], required: false },
     scholarshipTypes: { type: [String], required: false },
     startDate: { type: Date, required: false },
+    // Qué parte de la cuota podría o querría pagar: 0, 25, 50, 75 o 100 (%)
+    payShare: { type: Number, required: false, enum: [0, 25, 50, 75, 100, null] },
     economicVulnerability: { type: Boolean, required: false },
     researchTopics: { type: [String], required: false },
     recommendationLetters: { type: Boolean, required: false },
@@ -99,6 +102,8 @@ const userSchema = Schema({
     default: "user",
   },
   imagen: { type: String, required: false },
+  // Pidió que no la contemos en los informes para universidades. Se marca en el panel.
+  fueraDeInformes: { type: Boolean, required: false },
   // Lo maneja el servidor: desde cuándo mirar becas nuevas y cuándo salió el último mail
   avisos: {
     desde: { type: Date, required: false },
