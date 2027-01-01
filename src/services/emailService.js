@@ -68,7 +68,7 @@ const marco = ({ adelanto, titulo, texto, boton, enlace, extra = "", pie }) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
     <tr><td class="caja" align="center" bgcolor="#ffffff" style="padding:38px 40px 40px;border-radius:20px;${LETRA}">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:0 0 32px;">
-        <a href="${SITIO}"><img src="${LOGO}" alt="TodoBeca.com" height="48" style="display:block;height:48px;width:auto;border:0;${LETRA}color:#050f45;font-size:20px;font-weight:bold;" /></a>
+        <a href="${SITIO}"><img src="${LOGO}" alt="TodoBeca®" height="48" style="display:block;height:48px;width:auto;border:0;${LETRA}color:#050f45;font-size:20px;font-weight:bold;" /></a>
       </td></tr></table>
       <h1 class="titulo" style="margin:0 0 14px;color:#050f45;font-size:32px;font-weight:800;letter-spacing:-0.02em;line-height:1.18;">${titulo}</h1>
       <p style="margin:0 0 28px;color:#56606e;font-size:17px;line-height:1.6;">${texto}</p>
@@ -81,7 +81,7 @@ const marco = ({ adelanto, titulo, texto, boton, enlace, extra = "", pie }) => `
       ${pie}<br /><br />
       ¿No funciona el botón? Copiá este enlace en tu navegador:<br />
       <a href="${enlace}" style="color:#1d8577;word-break:break-all;">${enlace}</a><br /><br />
-      <a href="${SITIO}" style="color:#050f45;font-weight:700;text-decoration:none;">TodoBeca.com</a> &nbsp;·&nbsp;
+      <a href="${SITIO}" style="color:#050f45;font-weight:700;text-decoration:none;">TodoBeca®</a> &nbsp;·&nbsp;
       <a href="https://www.instagram.com/todo_beca" style="color:#050f45;font-weight:700;text-decoration:none;">Instagram</a>
     </td></tr>
   </table>
@@ -153,13 +153,13 @@ async function mailConfirmar(enlace, nombre) {
         ${paso(2, "Mirá en cuáles cumplís", "Comparamos tu perfil con los requisitos de cada beca.")}
         ${paso(3, "Postulate acompañado", "Si querés, preparamos con vos el CV, la carta y la entrevista.")}
       </table>`,
-      pie: "Recibiste este correo porque alguien creó una cuenta en TodoBeca con esta dirección. Si no fuiste vos, ignoralo.",
+      pie: "Recibiste este correo porque alguien creó una cuenta en TodoBeca® con esta dirección. Si no fuiste vos, ignoralo.",
     }),
   };
 }
 
 const mailClave = (enlace) => ({
-  subject: "Cambiá tu contraseña de TodoBeca",
+  subject: "Cambiá tu contraseña de TodoBeca®",
   text: `Elegí una contraseña nueva: ${enlace} (el enlace sirve durante 30 minutos). Si no lo pediste vos, ignorá este mensaje.`,
   html: marco({
     adelanto: "El enlace sirve durante 30 minutos.",
@@ -171,7 +171,7 @@ const mailClave = (enlace) => ({
   }),
 });
 
-async function enviarPorResend(email, mail) {
+async function enviarPorResend(email, mail, nombre = "TodoBeca®") {
   const respuesta = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -179,7 +179,7 @@ async function enviarPorResend(email, mail) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: `TodoBeca <${CORREO}>`,
+      from: `${nombre} <${CORREO}>`,
       to: [email],
       reply_to: CORREO,
       ...mail,
@@ -187,6 +187,8 @@ async function enviarPorResend(email, mail) {
     signal: AbortSignal.timeout(15000),
   });
   if (!respuesta.ok) {
+    // Si no aceptara la ® en el nombre de quien envía, sale igual sin ella
+    if ([400, 422].includes(respuesta.status) && nombre !== "TodoBeca") return enviarPorResend(email, mail, "TodoBeca");
     const detalle = await respuesta.text().catch(() => "");
     throw new Error(`Resend ${respuesta.status}: ${detalle.slice(0, 300)}`);
   }
@@ -229,7 +231,7 @@ const enviarAvisoBecas = async (persona, becas, tokenBaja) => {
   };
   if (CLAVE_RESEND)
     return enviarPorResend(persona.email, { ...mail, headers: { "List-Unsubscribe": `<${baja}>` } });
-  await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: persona.email, ...mail });
+  await transporter.sendMail({ from: { name: "TodoBeca®", address: REMITENTE }, to: persona.email, ...mail });
 };
 
 // Al dueño del sitio: queda poco saldo en OpenAI, o ya no queda
@@ -257,14 +259,14 @@ const enviarAvisoSaldo = async (tipo, { cargado, gastado }, token) => {
   };
   const para = process.env.MAIL_AVISOS || CORREO;
   if (CLAVE_RESEND) return enviarPorResend(para, mail);
-  await transporter.sendMail({ from: { name: "TodoBeca", address: REMITENTE }, to: para, ...mail });
+  await transporter.sendMail({ from: { name: "TodoBeca®", address: REMITENTE }, to: para, ...mail });
 };
 
 const enDias = (n) => (n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`);
 const fechaLarga = (f) =>
   new Date(`${f.slice(0, 10)}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", day: "numeric", month: "long" });
 
-// A quien tocó "Me quiero presentar". La lista viene con la que cierra antes en primer lugar.
+// A quien guardó una beca o pidió un recordatorio. La lista viene con la que cierra antes en primer lugar.
 const ETAPA = {
   mes: {
     titulo: "arrancá con los papeles",
@@ -314,25 +316,25 @@ const enviarRecordatorio = async (persona, lista, tokenBaja) => {
               .join("")}</table>`
           : ""
       }`,
-      pie: `Te escribimos porque tocaste “Me quiero presentar” en esta beca. <a href="${baja}" style="color:#1d8577;">Dejar de recibir estos avisos</a>.`,
+      pie: `Te escribimos porque guardaste esta beca en tu perfil. <a href="${baja}" style="color:#1d8577;">Dejar de recibir estos avisos</a>.`,
     }),
     headers: { "List-Unsubscribe": `<${baja}>` },
   });
 };
 
-// Al dueño del sitio: quiénes tocaron "Me quiero presentar"
+// Al dueño del sitio: quiénes guardaron becas
 const enviarResumenPostulaciones = async (filas) => {
   const quien = (p) => [p.personalData?.firstName, p.personalData?.lastName].filter(Boolean).join(" ") || p.email;
   const cierra = (b) => (b.fechaFinAplicacion ? `cierra el ${fechaLarga(b.fechaFinAplicacion)}` : "sin fecha de cierre");
   const n = new Set(filas.map((f) => f.persona.email)).size;
-  const titulo = n === 1 ? "Una persona se quiere presentar" : `${n} personas se quieren presentar`;
+  const titulo = n === 1 ? "Una persona guardó becas" : `${n} personas guardaron becas`;
   await mandar(process.env.MAIL_AVISOS || CORREO, {
     subject: titulo,
     text: `${titulo}\n\n${filas.map((f) => `${quien(f.persona)} (${f.persona.email}): ${f.beca.nombreBeca}, ${cierra(f.beca)}`).join("\n")}`,
     html: marco({
-      adelanto: "Tocaron “Me quiero presentar” desde el último resumen.",
+      adelanto: "Guardaron estas becas desde el último resumen.",
       titulo,
-      texto: "Tocaron “Me quiero presentar” desde el último resumen.",
+      texto: "Guardaron estas becas desde el último resumen.",
       boton: "Abrir el panel",
       enlace: "https://todobeca-admin.vercel.app",
       extra: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:34px;">${filas
@@ -352,11 +354,11 @@ const enviarSemana = async (datos, copia, enlace) => {
   const plural = (c, uno, varios) => `${c} ${c === 1 ? uno : varios}`;
   const frase = `${plural(n("visita"), "visita", "visitas")}, ${plural(n("cuenta"), "cuenta nueva", "cuentas nuevas")} y ${plural(n("reunion"), "reunión reservada", "reuniones reservadas")}.`;
   await mandar(process.env.MAIL_AVISOS || CORREO, {
-    subject: `Tu semana en TodoBeca: ${plural(n("visita"), "visita", "visitas")}, ${plural(n("reunion"), "reunión", "reuniones")}`,
+    subject: `Tu semana en TodoBeca®: ${plural(n("visita"), "visita", "visitas")}, ${plural(n("reunion"), "reunión", "reuniones")}`,
     text: `En los últimos 7 días: ${frase}\n\n${datos.pasos.map((p) => `${p.nombre}: ${p.ahora}`).join("\n")}\n\nVer todo: ${enlace}\n\nAdjunta va la copia de seguridad de tus ${copia.cantidad} becas. Guardá este correo.`,
     html: marco({
       adelanto: `En los últimos 7 días: ${frase}`,
-      titulo: "Tu semana en TodoBeca",
+      titulo: "Tu semana en TodoBeca®",
       texto: `En los últimos 7 días: ${frase}`,
       boton: "Ver los números",
       enlace,
@@ -381,7 +383,7 @@ const mandar = async (para, mail) => {
   if (CLAVE_RESEND) return enviarPorResend(para, mail);
   const { reply_to: replyTo, attachments = [], ...resto } = mail;
   await transporter.sendMail({
-    from: { name: "TodoBeca", address: REMITENTE }, to: para, replyTo, ...resto,
+    from: { name: "TodoBeca®", address: REMITENTE }, to: para, replyTo, ...resto,
     attachments: attachments.map((a) => ({ filename: a.filename, content: a.content, encoding: "base64", contentType: a.content_type })),
   });
 };
@@ -415,11 +417,11 @@ function invitacion({ id, inicio, fin, meet, nombre, email }, cancela) {
   const lineas = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TodoBeca//Reuniones//ES", "CALSCALE:GREGORIAN", `METHOD:${metodo}`, "BEGIN:VEVENT",
     `UID:${id}@todobeca.com`, `SEQUENCE:${cancela ? 1 : 0}`, `STATUS:${cancela ? "CANCELLED" : "CONFIRMED"}`,
-    `DTSTAMP:${fechaIcs(Date.now())}`, `DTSTART:${fechaIcs(inicio)}`, `DTEND:${fechaIcs(fin)}`, "SUMMARY:Reunión con TodoBeca",
-    `ORGANIZER;CN=TodoBeca:mailto:${CORREO}`,
+    `DTSTAMP:${fechaIcs(Date.now())}`, `DTSTART:${fechaIcs(inicio)}`, `DTEND:${fechaIcs(fin)}`, "SUMMARY:Reunión con TodoBeca®",
+    `ORGANIZER;CN="TodoBeca®":mailto:${CORREO}`,
     `ATTENDEE;CN="${String(nombre).replace(/["\r\n]/g, "")}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${email}`,
     ...(meet ? [`LOCATION:${meet}`, `DESCRIPTION:${paraIcs(`Entrá a la videollamada desde ${meet}`)}`] : []),
-    ...(cancela ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reunión con TodoBeca", "TRIGGER:-PT30M", "END:VALARM"]),
+    ...(cancela ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reunión con TodoBeca®", "TRIGGER:-PT30M", "END:VALARM"]),
     "END:VEVENT", "END:VCALENDAR", "",
   ];
   return {
@@ -435,12 +437,12 @@ const enviarReunion = async (r) => {
   const lugar = r.zona === BUE ? "hora de Argentina" : `hora de ${r.zona.split("/").pop().replace(/_/g, " ")}`;
   const cancelar = `${process.env.API_URL || "https://backend-8vsm.onrender.com"}/agenda/cancelar?token=${r.token}`;
   const enGoogle = `https://calendar.google.com/calendar/render?${new URLSearchParams({
-    action: "TEMPLATE", text: "Reunión con TodoBeca", dates: `${fechaIcs(r.inicio)}/${fechaIcs(r.fin)}`,
+    action: "TEMPLATE", text: "Reunión con TodoBeca®", dates: `${fechaIcs(r.inicio)}/${fechaIcs(r.fin)}`,
     details: `Entrá a la videollamada desde ${r.meet}`, location: r.meet, ctz: r.zona,
   })}`;
   const texto = `Nos vemos el ${dia} a las ${hora} (${lugar}). Son 20 minutos, por videollamada.`;
   await mandar(r.email, {
-    subject: `Tu reunión con TodoBeca: ${dia}, ${hora}`,
+    subject: `Tu reunión con TodoBeca®: ${dia}, ${hora}`,
     text: `${texto}\n\nEntrá desde: ${r.meet}\n\nAgregar a Google Calendar: ${enGoogle}\n\n¿No podés? Cancelala: ${cancelar}`,
     html: marco({
       adelanto: texto,
@@ -451,7 +453,7 @@ const enviarReunion = async (r) => {
       extra: `<p style="margin:26px 0 0;color:#56606e;font-size:15px;line-height:1.6;">Guardá este correo: el botón te lleva a la videollamada ese día. Tené a mano tu CV, si tenés uno.</p>
       <p style="margin:18px 0 0;color:#56606e;font-size:15px;line-height:1.6;">Si no la ves en tu calendario, <a href="${escapar(enGoogle)}" style="color:#1d8577;font-weight:700;">agregala a Google Calendar</a> o abrí el archivo adjunto.</p>
       <p style="margin:14px 0 0;font-size:15px;"><a href="${cancelar}" style="color:#1d8577;font-weight:700;">No puedo, quiero cancelarla</a></p>`,
-      pie: "Recibiste este correo porque alguien pidió una reunión en TodoBeca con esta dirección. Si no fuiste vos, cancelala o ignoralo.",
+      pie: "Recibiste este correo porque alguien pidió una reunión en TodoBeca® con esta dirección. Si no fuiste vos, cancelala o ignoralo.",
     }),
     attachments: [invitacion(r)],
   });
@@ -465,7 +467,7 @@ const enviarCancelacion = async (r) => {
     subject: `Reunión cancelada: ${dia}, ${hora}`,
     text: `${texto}\n\n${SITIO}/#contact-section`,
     html: marco({ adelanto: texto, titulo: "Reunión cancelada", texto: escapar(texto), boton: "Elegir otro horario", enlace: `${SITIO}/#contact-section`,
-      pie: "Recibiste este correo porque tenías una reunión con TodoBeca." }),
+      pie: "Recibiste este correo porque tenías una reunión con TodoBeca®." }),
     attachments: [invitacion(r, true)],
   });
 };
@@ -498,7 +500,7 @@ const sendMail = async (email, token, firstName, type = "verify") => {
   if (CLAVE_RESEND) return enviarPorResend(email, mail);
 
   await transporter.sendMail({
-    from: { name: "TodoBeca", address: REMITENTE },
+    from: { name: "TodoBeca®", address: REMITENTE },
     to: email,
     ...mail,
   });

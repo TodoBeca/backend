@@ -1,6 +1,6 @@
 const { Schema, model } = require("mongoose");
 
-// Quién tocó "Me quiero presentar" y en qué beca. Va aparte: no cambia los usuarios ni las becas.
+// Quién guardó una beca (el corazón o "Mandame un recordatorio") y cuál. Va aparte: no cambia los usuarios ni las becas.
 const postulacionSchema = new Schema({
   usuario: { type: Schema.Types.ObjectId, ref: "User", required: true },
   beca: { type: Schema.Types.ObjectId, ref: "Beca", required: true },

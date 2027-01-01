@@ -36,7 +36,7 @@ routerMedicion.get("/ver", async (req, res) => {
 <h2>De dónde llegan</h2>${tabla(r.origenes.map(([o, n]) => [ORIGEN[o] || o, n]), "Todavía no hay visitas.")}
 <h2>Qué páginas miran</h2>${tabla(r.paginas.map(([p, n]) => [PAGINA[p] || p, n]), "Todavía no hay visitas.")}
 <h2>Las becas más vistas</h2>${tabla(r.becas, "Todavía nadie abrió una beca.")}`;
-    res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").send(pagina("Cómo viene TodoBeca", cuerpo));
+    res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").send(pagina("Cómo viene TodoBeca®", cuerpo));
   } catch (error) {
     console.error("Ver medición:", error.message);
     res.status(500).send(pagina("No se pudo cargar", "<p>Probá de nuevo en un rato.</p>"));

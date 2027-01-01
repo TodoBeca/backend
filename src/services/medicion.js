@@ -46,7 +46,7 @@ async function resumen(dias) {
     ["cuenta", "Cuentas creadas"],
     ["cuenta_confirmada", "Cuentas confirmadas"],
     ["cv", "CV subidos"],
-    ["postulacion", "“Me quiero presentar”"],
+    ["postulacion", "Becas guardadas"],
     ["reunion", "Reuniones reservadas"],
   ];
   const ranking = (evento) => {
