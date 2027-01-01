@@ -1,10 +1,20 @@
 // Guarda en memoria la lista de becas ya armada, para no pedirla entera a la
 // base en cada visita. Se vacía al crear, editar o borrar una beca. Además se
 // renueva sola cada 10 minutos, por si algo se cambia directamente en la base.
+const slugify = require("slugify");
 const Becas = require("../models/beca-model");
 
 // La convocatoria oficial y su contacto son solo para el panel: no viajan al sitio
 const sinEnlace = (clave, valor) => (clave === "informacionAdicional" ? undefined : valor);
+
+// La dirección propia de cada beca (todobeca.com/nombre-de-la-beca). Si dos se llaman igual
+// no se manda: el sitio las enlaza con su identificador, para no abrir la otra.
+function conDireccion(becas) {
+  const lista = becas.map((b) => ({ ...(b.toObject ? b.toObject() : b), slug: slugify(b.nombreBeca || "", { lower: true, strict: true }) }));
+  const veces = {};
+  lista.forEach((b) => (veces[b.slug] = (veces[b.slug] || 0) + 1));
+  return lista.map(({ slug, ...b }) => (slug && veces[slug] === 1 ? { ...b, slug } : b));
+}
 
 const VIGENCIA = 10 * 60 * 1000;
 
@@ -18,7 +28,7 @@ function pedir() {
   const versionPedida = version;
   const pedido = Becas.find()
     .then((becas) => {
-      const texto = becas.length ? JSON.stringify(becas, sinEnlace) : null;
+      const texto = becas.length ? JSON.stringify(conDireccion(becas), sinEnlace) : null;
       // Si hubo un cambio mientras tanto, esta lista ya es vieja: no se guarda
       if (texto && versionPedida === version) {
         guardada = { texto, hora: Date.now() };

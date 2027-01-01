@@ -33,7 +33,7 @@ async function generarSitemap({ withDb = false } = {}) {
 
       return `
   <url>
-    <loc>https://todobeca.com/becas/${slug}</loc>
+    <loc>https://todobeca.com/${slug}</loc>
     <lastmod>${fecha}</lastmod>
     <priority>0.9</priority>
   </url>`;
