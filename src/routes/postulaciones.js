@@ -49,14 +49,21 @@ routerPostulaciones.post("/:beca", conErrores(async (req, res) => {
   const usuario = req.sesion.userId;
   if ((await Postulacion.countDocuments({ usuario, beca: { $ne: id } })) >= MAXIMO) return res.status(409).json({ codigo: "maximo" });
 
-  // Si hoy ya empezó una etapa no se manda ese correo: se acaba de anotar
-  const etapa = etapaDeHoy(beca);
+  // ?avisar=no la guarda en Favoritos sin mandar correos
+  const avisar = req.query.avisar !== "no";
+  const antes = await Postulacion.findOne({ usuario, beca: id }).lean();
+  // Si hoy ya empezó una etapa no se manda ese correo: acaba de pedir el recordatorio
+  const etapa = avisar && !antes?.avisar ? etapaDeHoy(beca) : null;
   const p = await Postulacion.findOneAndUpdate(
     { usuario, beca: id },
-    { $set: { avisar: true }, $setOnInsert: { creada: new Date(), avisados: etapa ? [marca(etapa, beca)] : [], informada: false } },
+    {
+      $set: { avisar },
+      $setOnInsert: { creada: new Date(), informada: false },
+      ...(etapa && { $addToSet: { avisados: marca(etapa, beca) } }),
+    },
     { upsert: true, new: true }
   );
-  if (Date.now() - p.creada < 5000) medir("postulacion"); // recién anotada, no un segundo toque
+  if (!antes) medir("postulacion");
   res.json(mostrar(p, beca));
 }));
 

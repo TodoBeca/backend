@@ -316,7 +316,7 @@ const enviarRecordatorio = async (persona, lista, tokenBaja) => {
               .join("")}</table>`
           : ""
       }`,
-      pie: `Te escribimos porque guardaste esta beca en tu perfil. <a href="${baja}" style="color:#1d8577;">Dejar de recibir estos avisos</a>.`,
+      pie: `Te escribimos porque pediste un recordatorio de esta beca. <a href="${baja}" style="color:#1d8577;">Dejar de recibir estos avisos</a>.`,
     }),
     headers: { "List-Unsubscribe": `<${baja}>` },
   });
